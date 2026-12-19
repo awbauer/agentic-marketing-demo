@@ -2,9 +2,9 @@
 
 # ✦ Northstar Marketing Workbench
 
-**An AI marketing teammate that does the legwork and asks you before it writes anything back.**
+**A working example of agentic marketing in the enterprise, for builders and non-technical teams.**
 
-Built on Salesforce and Google Cloud (Cloud Run, Firestore, Vertex AI); the same code also runs on Cloudflare. All companies and data in it are made up.
+Explore how AI agents and agent teams collaborate on real marketing workflows, supported by enterprise data, governed tools and human decisions. Built on Salesforce and Google Cloud (Cloud Run, Firestore, Vertex AI); the same code also runs on Cloudflare. All brands and data are fictional.
 
 ![Salesforce](https://img.shields.io/badge/Salesforce-Agentforce%20%C2%B7%20MC%20Next%20%C2%B7%20Data%20360-00A1E0?logo=salesforce&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run%20%C2%B7%20Firestore%20%C2%B7%20Vertex%20AI%20%C2%B7%20IAP-4285F4?logo=googlecloud&logoColor=white)
@@ -17,11 +17,20 @@ Built on Salesforce and Google Cloud (Cloud Run, Firestore, Vertex AI); the same
 
 <br/>
 
-<img src="docs/images/readme/chat.jpg" alt="The Northstar workbench: a chat with the orchestrator on the left, the campaign it found in the workspace on the right, and the route the answer took underneath" width="100%"/>
+<img src="docs/images/readme/squad.jpg" alt="Campaign squad: a campaign lead coordinating an audience analyst, art director, copy lead and channel planner, with their conversation alongside" width="100%"/>
+<sub>Campaign squad · illustrative replay using fictional sample data, captured from the app UI.</sub>
 
 </div>
 
 <br/>
+
+Northstar is designed to make agentic marketing tangible. Builders can inspect the architecture, orchestration, model choices, tool calls, guardrails and evaluations; non-technical users can explore the same workflows from a marketer’s perspective, seeing what agents do, what they hand to one another and where people make decisions.
+
+**Industry-specific use cases** are at the heart of the workbench:
+
+- **Life sciences:** HCP engagement and a pharma campaign lifecycle with medical, legal and regulatory (MLR) review.
+- **Financial services:** wealth-management campaign planning with audience, claims and compliance constraints.
+- **Restaurants:** local campaign planning, loyalty reactivation and contextual audience activation.
 
 A marketer asks a question in plain language. The orchestrator agent reads campaigns, audiences, consent, brand rules and performance from Salesforce and a knowledge graph, then drafts the work. Before anything is saved back, a person confirms it. Every step can be traced, every write is audited, and every answer is scored.
 
@@ -49,8 +58,8 @@ A marketer asks a question in plain language. The orchestrator agent reads campa
       <p align="center"><b>Graph</b><br/><sub>Explore the knowledge graph the agent reads, with guided tours.</sub></p>
     </td>
     <td width="50%">
-      <img src="docs/images/readme/squad.jpg" alt="Campaign squad view with three sample briefs and a choice of model provider"/>
-      <p align="center"><b>Campaign squad</b><br/><sub>Five agents turn a brief into a proposal on Vertex AI (or Workers AI), Claude or OpenAI.</sub></p>
+      <img src="docs/images/readme/chat.jpg" alt="Chat with the orchestrator, campaign workspace and system trace"/>
+      <p align="center"><b>Chat</b><br/><sub>Ask the orchestrator a marketing question and see its evidence and work.</sub></p>
     </td>
   </tr>
   <tr>
