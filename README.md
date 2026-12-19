@@ -17,7 +17,7 @@ Explore how AI agents and agent teams collaborate on real marketing workflows, s
 
 <br/>
 
-<img src="docs/images/readme/squad.jpg" alt="Campaign squad: a campaign lead coordinating an audience analyst, art director, copy lead and channel planner, with their conversation alongside" width="100%"/>
+<img src="docs/images/readme/squad.jpg?1" alt="Campaign squad: a campaign lead coordinating an audience analyst, art director, copy lead and channel planner, with their conversation alongside" width="100%"/>
 <sub>Campaign squad · illustrative replay using fictional sample data, captured from the app UI.</sub>
 
 </div>
