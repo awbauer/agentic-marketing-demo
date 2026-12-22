@@ -165,7 +165,7 @@ pnpm install --frozen-lockfile
 pnpm dev:gcp
 ```
 
-Open **http://127.0.0.1:8080**. That builds the app and runs the Google Cloud server against a local Firestore emulator (it needs the Google Cloud CLI and Java), signed in as a local evaluator, with the made-up sample data and an in-memory knowledge graph. Set `GCP_PROJECT` (after `gcloud auth application-default login`) and the agents call Vertex AI; without a model they say none is available instead of faking an answer.
+Open **http://127.0.0.1:8080**. That builds the app and runs the Google Cloud server against a local Firestore emulator (it needs the Google Cloud CLI and Java 25), signed in as a local evaluator, with the made-up sample data and an in-memory knowledge graph. Set `GCP_PROJECT` (after `gcloud auth application-default login`) and the agents call Vertex AI; without a model they say none is available instead of faking an answer.
 
 For a fast edit loop with hot reload, `pnpm dev` runs the same code in the Cloudflare runtime locally (http://127.0.0.1:5173); `pnpm dev:local` adds real Workers AI after `wrangler login`.
 
