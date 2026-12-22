@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-22T02:16:44.383Z",
+  "generatedAt": "2026-11-26T16:56:01.471Z",
   "status": "passed",
   "baseRef": "origin/main",
-  "mergeBase": "6ef336625e5e9026f34be26393673e22bcf4abc0",
+  "mergeBase": "22582b6c9829809f0ec5490f0ff01052b0c42887",
   "inventory": {
     "Tool": 109,
     "Write action": 5,
@@ -13,19 +13,59 @@
   },
   "drift": [
     {
-      "section": "gateway",
-      "status": "updated",
+      "section": "orchestrator",
+      "status": "reviewed",
       "paths": [
-        "apps/edge/src/architecture/api.ts"
+        "apps/edge/src/index.ts"
       ]
     },
     {
-      "section": "agent-operations",
+      "section": "two-hosts",
       "status": "updated",
       "paths": [
-        "apps/edge/src/architecture/views.ts",
-        "apps/web/src/architecture/AgentsPanel.tsx",
-        "packages/architecture/src/registry.ts"
+        "apps/edge/src/platform/azure.ts",
+        "apps/edge/src/platform/bedrock.ts",
+        "apps/edge/src/platform/models.ts",
+        "apps/edge/src/platform/vertex.ts",
+        "packages/contracts/src/host.ts"
+      ]
+    },
+    {
+      "section": "campaign-squad",
+      "status": "reviewed",
+      "paths": [
+        "apps/edge/src/team/run.ts",
+        "apps/web/src/team/TeamPlatform.tsx",
+        "apps/web/src/team/session-metrics.ts",
+        "packages/architecture/src/team.ts"
+      ]
+    },
+    {
+      "section": "reliability",
+      "status": "reviewed",
+      "paths": [
+        "apps/edge/src/turn-trace.ts"
+      ]
+    },
+    {
+      "section": "ui",
+      "status": "reviewed",
+      "paths": [
+        "apps/web/src/ScopeBar.tsx"
+      ]
+    },
+    {
+      "section": "observability",
+      "status": "reviewed",
+      "paths": [
+        "apps/web/src/turn-route.ts"
+      ]
+    },
+    {
+      "section": "governance",
+      "status": "reviewed",
+      "paths": [
+        "packages/contracts/src/index.ts"
       ]
     }
   ],

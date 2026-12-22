@@ -26,7 +26,11 @@ type Registry = {
 const ROWS = [
   { domain: "commercial", label: "Commercial agents", hint: "we build · the lifecycle" },
   { domain: "platform", label: "Marketing platform agents", hint: "platform · consumed as-is" },
-  { domain: "partner", label: "Partner agents", hint: "theirs · federated over A2A" },
+  {
+    domain: "partner",
+    label: "Partner agents",
+    hint: "theirs · reached over Salesforce Hosted MCP",
+  },
 ] as const;
 
 function AgentChip({
