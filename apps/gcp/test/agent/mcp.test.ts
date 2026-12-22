@@ -12,8 +12,12 @@ const KEY = Buffer.alloc(32, 7).toString("base64");
 const ACCESS_TOKEN = "access-token-that-must-never-be-stored-in-clear";
 
 /** An OAuth-protected streamable-HTTP MCP server: PRM + AS metadata, DCR, PKCE token exchange. */
-async function startProtectedMcp(options: { advertiseIss?: boolean } = {}) {
-  const log = { registrations: 0, tokenRequests: [] as URLSearchParams[] };
+async function startProtectedMcp(options: { advertiseIss?: boolean; legacyOnly?: boolean } = {}) {
+  const log = {
+    registrations: 0,
+    tokenRequests: [] as URLSearchParams[],
+    mcpHeaders: [] as { method: string | undefined; name: string | undefined }[],
+  };
   let base = "";
   const server: Server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", base);
@@ -66,6 +70,17 @@ async function startProtectedMcp(options: { advertiseIss?: boolean } = {}) {
             "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"`,
           },
         );
+      log.mcpHeaders.push({
+        method: req.headers["mcp-method"] as string | undefined,
+        name: req.headers["mcp-name"] as string | undefined,
+      });
+      // A 2025-only server has never heard of the discovery probe.
+      if (options.legacyOnly && req.headers["mcp-method"] === "server/discover")
+        return send(400, {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32000, message: "Bad Request: Server not initialized" },
+        });
       const headers = new Headers();
       for (const [key, value] of Object.entries(req.headers))
         if (typeof value === "string") headers.set(key, value);
@@ -116,7 +131,7 @@ async function agentServer(env: TestEnv, snapshots = new MemorySnapshotStore()) 
   return server;
 }
 
-async function protectedMcp(options: { advertiseIss?: boolean } = {}) {
+async function protectedMcp(options: { advertiseIss?: boolean; legacyOnly?: boolean } = {}) {
   const mcp = await startProtectedMcp(options);
   cleanups.push(mcp.close);
   return mcp;
@@ -341,6 +356,42 @@ describe("MCP client authorization response issuer (RFC 9207)", () => {
     await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
     await until(async () => (await state())?.state === "ready");
     expect(storage?.kvGet("mcp:test-server:discovery")).toBeUndefined();
+  });
+});
+
+describe("MCP client protocol negotiation and request headers (SEP-2243)", () => {
+  async function callEcho(options: { legacyOnly?: boolean } = {}) {
+    const mcp = await protectedMcp(options);
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    await authorize(server, authUrl);
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    const called = (await (
+      await server.post("/agent/mcp/call", {
+        name: "tool_testserver_echo_text",
+        args: { text: "hi" },
+      })
+    ).json()) as { result: { content: { text: string }[] } };
+    expect(called.result.content[0]?.text).toBe("echo hi");
+    return mcp.log.mcpHeaders;
+  }
+
+  it("sends Mcp-Method on every request and Mcp-Name on tool calls", async () => {
+    const headers = await callEcho();
+    expect(headers.every((entry) => entry.method !== undefined)).toBe(true);
+    expect(headers.find((entry) => entry.method === "tools/call")?.name).toBe("echo_text");
+    for (const entry of headers)
+      if (entry.method !== "tools/call") expect(entry.name).toBeUndefined();
+  });
+
+  it("falls back to the 2025 handshake for a server without 2026-07-28", async () => {
+    const headers = await callEcho({ legacyOnly: true });
+    // Only the probe carries the new header; everything after it is a 2025 exchange.
+    expect(headers.filter((e) => e.method && e.method !== "server/discover")).toEqual([]);
   });
 });
 

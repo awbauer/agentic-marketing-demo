@@ -296,7 +296,12 @@ class McpConnection {
   }
 
   #createClient() {
-    return new Client({ name: this.clientName, version: "0.0.1" });
+    // `auto` probes for the 2026-07-28 revision, which carries `Mcp-Method`/`Mcp-Name` (SEP-2243),
+    // and falls back to the 2025 `initialize` handshake. The SDK's default is 2025 only.
+    return new Client(
+      { name: this.clientName, version: "0.0.1" },
+      { versionNegotiation: { mode: "auto" } },
+    );
   }
 
   #createTransport() {
