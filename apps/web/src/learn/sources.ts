@@ -106,6 +106,7 @@ export const SECTION_SOURCES: Record<string, readonly string[]> = {
     "packages/evals/src/",
     "apps/web/src/EvaluationView.tsx",
     "scripts/run-evals.mjs",
+    "scripts/promote-run.mjs",
     "scripts/run-live-evals.mjs",
     "scripts/rescore-evals.mjs",
     "scripts/calibrate-judge.mjs",

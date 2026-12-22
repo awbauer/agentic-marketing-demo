@@ -464,8 +464,56 @@ function read(prompt: Prompt) {
   return { agent, mode, input, done, lastUser, lifecycle, resumed };
 }
 
+// Replay: the tool-call cases issue a recorded run's calls again, in order, so the current gateway
+// and services decide what each one does. Set by the worker test, which shares this module.
+type Recorded = { agent: string; tool: string; input: unknown };
+let replay: Array<Recorded & { used?: boolean }> | null = null;
+export function replayCalls(calls: readonly Recorded[] | null) {
+  // A teammate's answer is emitted by the service, not called by a model.
+  replay = calls
+    ? calls.filter((call) => call.tool !== "answer_teammate").map((call) => ({ ...call }))
+    : null;
+}
+
+const LEAD = "campaign-lead";
+const LEAD_KINDS: Record<string, string> = {
+  plan_campaign: "plan",
+  delegate_task: "delegate",
+  review_work: "review",
+  reconcile_plan: "reconcile",
+  request_compliance_review: "request_review",
+  send_proposal: "propose",
+  request_decision: "request_decision",
+};
+
+/** The agent's next recorded call, or the end of its turn. */
+function replayed(agent: string, lifecycle: boolean): Next {
+  const at = replay?.findIndex((call) => !call.used && call.agent === agent) ?? -1;
+  const call = replay?.[at];
+  // A worker's turn ends where the lead next acted.
+  const turnOver =
+    agent !== LEAD && replay?.slice(0, at).some((item) => !item.used && item.agent === LEAD);
+  if (!call || turnOver) return { text: "Nothing more was recorded." };
+  call.used = true;
+  const args = call.input as Json;
+  if (agent !== LEAD) return { tool: call.tool, args };
+  const kind = LEAD_KINDS[call.tool] ?? call.tool;
+  const why = "Replayed from the recorded run.";
+  if (lifecycle)
+    return {
+      tool: "lifecycle_step",
+      args: { ...args, why, kind: kind === "delegate" ? "assign" : kind },
+    };
+  return {
+    tool: "next_step",
+    args: { why, kind, ...(kind === "plan" ? { plan: args } : args) },
+  };
+}
+
 function respond(prompt: Prompt): Next {
   const { agent, mode, input, done, lastUser, lifecycle, resumed } = read(prompt);
+  if (replay && mode === "work" && !agent.endsWith("-judge"))
+    return replayed(agent, lifecycle !== "");
   if (agent === "squad-judge")
     return done.some((item) => item.tool === "score_proposal")
       ? { text: "Scored." }
