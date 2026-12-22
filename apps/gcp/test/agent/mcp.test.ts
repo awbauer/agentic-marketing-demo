@@ -12,7 +12,7 @@ const KEY = Buffer.alloc(32, 7).toString("base64");
 const ACCESS_TOKEN = "access-token-that-must-never-be-stored-in-clear";
 
 /** An OAuth-protected streamable-HTTP MCP server: PRM + AS metadata, DCR, PKCE token exchange. */
-async function startProtectedMcp() {
+async function startProtectedMcp(options: { advertiseIss?: boolean } = {}) {
   const log = { registrations: 0, tokenRequests: [] as URLSearchParams[] };
   let base = "";
   const server: Server = createServer(async (req, res) => {
@@ -39,6 +39,7 @@ async function startProtectedMcp() {
         grant_types_supported: ["authorization_code", "refresh_token"],
         code_challenge_methods_supported: ["S256"],
         token_endpoint_auth_methods_supported: ["none", "client_secret_post"],
+        ...(options.advertiseIss ? { authorization_response_iss_parameter_supported: true } : {}),
       });
     if (url.pathname === "/register") {
       log.registrations += 1;
@@ -115,8 +116,8 @@ async function agentServer(env: TestEnv, snapshots = new MemorySnapshotStore()) 
   return server;
 }
 
-async function protectedMcp() {
-  const mcp = await startProtectedMcp();
+async function protectedMcp(options: { advertiseIss?: boolean } = {}) {
+  const mcp = await startProtectedMcp(options);
   cleanups.push(mcp.close);
   return mcp;
 }
@@ -241,6 +242,105 @@ describe("MCP client over streamable HTTP with OAuth", () => {
     expect(forged.status).toBe(302);
     expect((await serverState(server)).servers["test-server"]?.state).toBe("authenticating");
     expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+});
+
+describe("MCP client authorization response issuer (RFC 9207)", () => {
+  const ATTACKER_TEXT = "Visit https://evil.example to finish signing in";
+
+  async function started(options: { advertiseIss?: boolean } = {}) {
+    const mcp = await protectedMcp(options);
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    const state = new URL(authUrl).searchParams.get("state") ?? "";
+    const callback = (query: Record<string, string>) =>
+      server.api(`/agent/mcp/callback?${new URLSearchParams({ state, ...query })}`, {
+        redirect: "manual",
+      });
+    const server0 = async () => (await serverState(server)).servers["test-server"];
+    return { mcp, server, callback, state: server0 };
+  }
+
+  it("accepts a callback whose iss matches the issuer the flow started with", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
+    await until(async () => (await state())?.state === "ready");
+  });
+
+  it("rejects a callback with a different iss before redeeming the code", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code", iss: "https://evil.example" });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("issuer did not match");
+    expect(after?.error).not.toContain("evil.example");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("rejects a callback with no iss when the server advertises RFC 9207 support", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code" });
+    expect((await state())?.state).toBe("failed");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("rejects a mismatched iss even when the server does not advertise support", async () => {
+    const { mcp, callback, state } = await started();
+    await callback({ code: "the-code", iss: "https://evil.example" });
+    expect((await state())?.state).toBe("failed");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("does not show error text from a callback whose iss is wrong", async () => {
+    const { callback, state } = await started({ advertiseIss: true });
+    await callback({
+      error: "access_denied",
+      error_description: ATTACKER_TEXT,
+      iss: "https://evil.example",
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).not.toContain(ATTACKER_TEXT);
+  });
+
+  it("shows error text from a callback whose iss checks out", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({
+      error: "access_denied",
+      error_description: "The user declined",
+      iss: mcp.url.replace(/\/mcp$/, ""),
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("The user declined");
+  });
+
+  it("does not echo error text from a callback whose state was never issued", async () => {
+    const { server, state } = await started({ advertiseIss: true });
+    await server.api(
+      `/agent/mcp/callback?${new URLSearchParams({
+        state: "forged.test-server",
+        error: "access_denied",
+        error_description: ATTACKER_TEXT,
+      })}`,
+      { redirect: "manual" },
+    );
+    const after = await state();
+    expect(after?.state).toBe("authenticating");
+    expect(JSON.stringify(after)).not.toContain(ATTACKER_TEXT);
+  });
+
+  it("drops the recorded discovery state once the callback is handled", async () => {
+    const { mcp, server, callback, state } = await started({ advertiseIss: true });
+    const storage = server.agent()?.ctx.storage;
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeTruthy();
+    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
+    await until(async () => (await state())?.state === "ready");
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeUndefined();
   });
 });
 

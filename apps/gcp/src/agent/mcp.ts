@@ -1,7 +1,9 @@
 import {
   Client,
+  IssuerMismatchError,
   type OAuthClientMetadata,
   type OAuthClientProvider,
+  type OAuthDiscoveryState,
   type ServerCapabilities,
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
@@ -227,8 +229,29 @@ class AgentOAuthProvider implements OAuthClientProvider {
     return verifier;
   }
 
+  /**
+   * RFC 9207: the SDK compares the callback's `iss` with the issuer recorded here, at redirect time,
+   * rather than one re-discovered after the redirect. Authorization-server metadata is public, so it
+   * is stored unsealed. It is dropped once the callback is handled (see `handleCallbackRequest`).
+   */
+  async saveDiscoveryState(state: OAuthDiscoveryState) {
+    this.host.storage.kvPut(this.key("discovery"), JSON.stringify(state));
+  }
+
+  async discoveryState(): Promise<OAuthDiscoveryState | undefined> {
+    const stored = this.host.storage.kvGet(this.key("discovery"));
+    if (stored === undefined) return undefined;
+    try {
+      return JSON.parse(stored) as OAuthDiscoveryState;
+    } catch {
+      this.invalidateCredentials("discovery");
+      return undefined;
+    }
+  }
+
   invalidateCredentials(scope: "all" | "client" | "tokens" | "verifier" | "discovery") {
     const keys: string[] = [];
+    if (scope === "all" || scope === "discovery") keys.push(this.key("discovery"));
     if (scope === "all" || scope === "client") keys.push(this.key("client"));
     if (scope === "all" || scope === "tokens") keys.push(this.key("tokens"));
     if (scope === "all" || scope === "verifier") keys.push(this.key("verifier"));
@@ -300,6 +323,7 @@ class McpConnection {
     } catch (error) {
       const refused = this.authProvider?.vaultError ?? vaultFailure(error);
       if (refused) {
+        this.authProvider?.invalidateCredentials("discovery");
         this.state = "failed";
         this.error = refused.message;
       } else if (isUnauthorized(error) && this.authProvider) {
@@ -585,29 +609,28 @@ export class McpClientManager {
       if (check.valid) provider.consumeState(state);
       return { authSuccess: true, serverId };
     }
-    // An unverified callback must not disturb a flow that may still complete.
-    if (!check.valid)
-      return {
-        serverId,
-        authSuccess: false,
-        authError: params.get("error_description") ?? check.error,
-      };
+    // An unverified callback must not disturb a flow that may still complete. Its error text is
+    // attacker-controlled until the state and issuer check out, so it is never echoed.
+    if (!check.valid) return { serverId, authSuccess: false, authError: check.error };
     provider.consumeState(state);
-    const denied = params.get("error");
-    if (denied || !params.get("code"))
-      return this.#fail(
-        conn,
-        params.get("error_description") ?? denied ?? "Unauthorized: no code provided",
-      );
     if (conn.state !== "authenticating" && conn.state !== "failed")
       return this.#fail(conn, `Failed to authenticate from "${conn.state}" state`);
     conn.state = "connecting";
     this.host.onServerStateChanged();
     try {
+      // Error-shaped callbacks go through here too: the SDK validates `iss` (RFC 9207) before it
+      // reads `error`/`error_description`, so a mix-up attacker's text never reaches the user.
       await conn.finishAuth(params);
     } catch (error) {
+      provider.invalidateCredentials("discovery");
+      if (IssuerMismatchError.isInstance(error))
+        return this.#fail(
+          conn,
+          "Authorization response rejected: its issuer did not match the authorization server this sign-in started with.",
+        );
       return this.#fail(conn, provider.vaultError?.message ?? errorMessage(error));
     }
+    provider.invalidateCredentials("discovery");
     this.#setAuthUrl(serverId, null);
     this.host.onServerStateChanged();
     return { authSuccess: true, serverId };
