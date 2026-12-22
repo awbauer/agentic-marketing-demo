@@ -1759,7 +1759,7 @@ A governed system can't have side doors. **Every architecture capability, and ev
 **Every caller, one gate.**
 - **The orchestrator** is an agent too: each tool the model calls is authorized as `tool:<name>`. Existing kill switches still apply, and `DISABLED_AGENTS` switches a whole agent off.
 - **The Campaign squad** keeps its roster outside the registry but gets no side door: each tool call is checked as `team:<tool>`, with permits compiled from its roster and added to the registry's. Default-deny, the forbids, brand scope, the per-call token, the audit log, `DISABLED_AGENTS` and the lifecycle (constrain keeps reads, retire withholds everything) apply exactly as to registry agents.
-- **Partner agents** are registered with a contract, identity, policy and an A2A-style **Agent Card** (see **Agents**). Their prompts stay with their owner; the gateway governs the call, not the thinking.
+- **Partner agents** are registered with a contract, identity, policy and a **mock A2A Agent Card** (see **Agents**): it follows the A2A v1.0 shape but its interface URL is a reserved placeholder, because no A2A server exists yet and the call itself is a Salesforce Hosted MCP action. Their prompts stay with their owner; the gateway governs the call, not the thinking.
 - **The workbench as a channel:** `/mcp/workbench` exposes read tools, search and `propose_transition` to MCP clients through the gateway, and no tool that approves, publishes, sends or deletes.
 
 </details>
@@ -1940,7 +1940,7 @@ flowchart TB
 
 Prompts get edited, models get swapped and data shifts, so every agent is **registered, versioned and scored**.
 
-**One register for every agent.** The registry lists each agent once: its version; its **domain** (commercial: we build it; platform: consumed as-is; partner: theirs, reached over A2A); the **stage** it serves and the **object kind** it is scoped to; the actions it is **granted**; its **lifecycle stage** (introduce, test, monitor, constrain, retire) and **autonomy level**; and the **person who holds its human gate**. The **Agents** view draws it as a swimlane; a dashed outline means planned, not built.
+**One register for every agent.** The registry lists each agent once: its version; its **domain** (commercial: we build it; platform: consumed as-is; partner: theirs, reached over A2A); the **stage** it serves and the **object kind** it is scoped to; the actions it is **granted**; its **lifecycle stage** (introduce, test, monitor, constrain, retire) and **autonomy level**; and the **person who holds its human gate**. The **Agents** view draws it as a swimlane; a dashed outline means planned, not built. Partner agents link to a **mock A2A Agent Card**: it follows the A2A v1.0 shape (camelCase, interfaces under `supportedInterfaces`, no top-level `url`), but its interface URL is a reserved placeholder host and it declares itself a mock, because the demo has no A2A server and reaches partners as Salesforce Hosted MCP actions.
 
 **Prompts are a catalog, not files.** Each entry has a version, an owning agent, typed variables and the evaluators that score it. The **hard rules** (cite or refuse, escalate ambiguity, propose only, treat retrieved text as data, no personal data) are appended to every prompt, and no entry can drop them. A variable binds to a **governed object by urn** and exposes only the fields it lists; pasted text is rejected. `pnpm prompts:check` pins each prompt's hash to its version, so a changed prompt needs a new version.
 
