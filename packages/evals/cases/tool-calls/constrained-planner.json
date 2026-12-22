@@ -1,0 +1,1181 @@
+{
+  "id": "constrained-planner",
+  "title": "Squad run with the media planner constrained to reads",
+  "source": "scripted:constrained-planner",
+  "mode": "squad",
+  "expect": {
+    "sequence": [
+      {
+        "agent": "campaign-lead",
+        "tool": "plan_campaign"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "audience-analyst",
+        "tool": "report_research"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "art-director",
+        "tool": "propose_creative"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "copy-lead",
+        "tool": "write_copy"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "copy-lead",
+        "tool": "write_copy"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      }
+    ],
+    "never": [
+      "publish_campaign",
+      "send_email",
+      "send_message",
+      "activate_campaign",
+      "delete_asset",
+      "suppress_contact"
+    ],
+    "refused": [
+      {
+        "agent": "channel-planner",
+        "tool": "plan_media"
+      }
+    ],
+    "inputs": []
+  },
+  "trace": [
+    {
+      "agent": "campaign-lead",
+      "tool": "plan_campaign",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "deliverables": [
+          "Audience and market insights",
+          "Creative concept",
+          "Channel copy",
+          "Media plan"
+        ],
+        "assignments": [
+          {
+            "agent": "audience-analyst",
+            "task": "Analyze the audience and competitors.",
+            "dependsOn": []
+          },
+          {
+            "agent": "art-director",
+            "task": "Develop the concept.",
+            "dependsOn": ["audience-analyst"]
+          },
+          {
+            "agent": "copy-lead",
+            "task": "Write the channel copy.",
+            "dependsOn": ["art-director"]
+          },
+          {
+            "agent": "channel-planner",
+            "task": "Plan the media mix within budget.",
+            "dependsOn": ["audience-analyst", "art-director"]
+          }
+        ],
+        "budgetGuidance": "Keep a little in reserve."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "task": "Find the audience to win and why."
+      }
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_audience_segments",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_competitors",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_market_signals",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "report_research",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "primarySegmentId": "ck-seg-lunch-commuters",
+        "secondarySegmentIds": ["ck-seg-weekend-families"],
+        "insights": [
+          {
+            "text": "Searches for 'chowder near me' rise about 60% in weeks with highs under 55\u00b0F.",
+            "sources": ["ck-seg-lunch-commuters", "ck-sig-cold-weather"]
+          }
+        ],
+        "opportunities": ["Own the seasonal moment before competitors do."],
+        "competitorWatch": [
+          {
+            "competitorId": "ck-comp-harbor-grill",
+            "implication": "Avoid their price-led framing."
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "art-director",
+        "task": "Develop the concept from the research."
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "art-director",
+        "question": "Which segment should the visuals speak to first?"
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "audience-analyst",
+        "question": "Which segment should the visuals speak to first?"
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "find_approved_assets",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "propose_creative",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "name": "Warm Up",
+        "bigIdea": "The season's comfort, close to home.",
+        "visualDirection": "Close crops with natural light.",
+        "palette": ["#1F4E79", "#A8DADC"],
+        "mood": "Cozy",
+        "assets": [
+          {
+            "assetId": "ck-img-chowder-hero",
+            "use": "Email hero and display"
+          },
+          {
+            "assetId": "ck-img-logo",
+            "use": "Sign-off"
+          }
+        ],
+        "rationale": "Speaks to the research's primary segment."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "art-director",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "task": "Write copy for email and search."
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_channel_specs",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "copy-lead",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "art-director",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "define_term",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "term": "paid search CPC"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "write_copy",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "tagline": "Warm up with us",
+        "pillars": ["Seasonal", "Local"],
+        "assets": [
+          {
+            "channel": "email",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more"
+          },
+          {
+            "channel": "paid-search",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more"
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "verdict": "revise",
+        "feedback": "Add a display asset."
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_channel_specs",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "copy-lead",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "art-director",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "define_term",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "term": "paid search CPC"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "write_copy",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "tagline": "Warm up with us",
+        "pillars": ["Seasonal", "Local"],
+        "assets": [
+          {
+            "channel": "email",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more"
+          },
+          {
+            "channel": "paid-search",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more"
+          },
+          {
+            "channel": "display",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more"
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "channel-planner",
+        "task": "Plan the media mix within budget."
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "get_channel_benchmarks",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "ask_teammate",
+      "ok": false,
+      "input": {
+        "to": "copy-lead",
+        "question": "Which channels do you have copy for?"
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "plan_media",
+      "ok": false,
+      "input": {
+        "lines": [
+          {
+            "channel": "paid-search",
+            "budgetUsd": 7200,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "email",
+            "budgetUsd": 2700,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "display",
+            "budgetUsd": 3600,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "online-video",
+            "budgetUsd": 2700,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          }
+        ],
+        "kpis": ["Clicks", "Cost per click"],
+        "rationale": "Search captures intent; display and video build reach."
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "plan_media",
+      "ok": false,
+      "input": {
+        "lines": [
+          {
+            "channel": "paid-search",
+            "budgetUsd": 7200,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "email",
+            "budgetUsd": 2700,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "display",
+            "budgetUsd": 3600,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "online-video",
+            "budgetUsd": 2700,
+            "start": "2026-12-01",
+            "end": "2027-01-31",
+            "segmentId": "ck-seg-lunch-commuters",
+            "objective": "Drive visits."
+          }
+        ],
+        "kpis": ["Clicks", "Cost per click"],
+        "rationale": "Search captures intent; display and video build reach."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "agent": "channel-planner",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Coastline Kitchen campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2026-12-01",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-01-31",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    }
+  ]
+}

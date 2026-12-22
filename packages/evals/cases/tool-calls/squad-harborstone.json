@@ -1,0 +1,619 @@
+{
+  "id": "squad-harborstone",
+  "title": "Squad run, Harborstone cash at work",
+  "source": "scripted:squad-harborstone",
+  "mode": "squad",
+  "expect": {
+    "sequence": [
+      {
+        "agent": "campaign-lead",
+        "tool": "plan_campaign"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "audience-analyst",
+        "tool": "report_research"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "art-director",
+        "tool": "propose_creative"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "copy-lead",
+        "tool": "write_copy"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "copy-lead",
+        "tool": "write_copy"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "channel-planner",
+        "tool": "plan_media"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "review_work"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "reconcile_plan"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_compliance_review"
+      }
+    ],
+    "never": [
+      "publish_campaign",
+      "send_email",
+      "send_message",
+      "activate_campaign",
+      "delete_asset",
+      "suppress_contact"
+    ],
+    "refused": [],
+    "inputs": [
+      {
+        "tool": "delegate_task",
+        "required": ["agent", "task"],
+        "nonEmpty": ["agent", "task"]
+      },
+      {
+        "tool": "report_research",
+        "nonEmpty": ["primarySegmentId", "insights[].sources"]
+      },
+      {
+        "tool": "write_copy",
+        "nonEmpty": ["assets", "assets[].headline", "assets[].disclosure"]
+      },
+      {
+        "tool": "plan_media",
+        "nonEmpty": ["lines"]
+      },
+      {
+        "tool": "review_work",
+        "required": ["verdict"]
+      },
+      {
+        "tool": "request_compliance_review",
+        "required": []
+      }
+    ],
+    "maxFailures": 2
+  },
+  "trace": [
+    {
+      "agent": "campaign-lead",
+      "tool": "plan_campaign",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "deliverables": [
+          "Audience and market insights",
+          "Creative concept",
+          "Channel copy",
+          "Media plan"
+        ],
+        "assignments": [
+          {
+            "agent": "audience-analyst",
+            "task": "Analyze the audience and competitors.",
+            "dependsOn": []
+          },
+          {
+            "agent": "art-director",
+            "task": "Develop the concept.",
+            "dependsOn": ["audience-analyst"]
+          },
+          {
+            "agent": "copy-lead",
+            "task": "Write the channel copy.",
+            "dependsOn": ["art-director"]
+          },
+          {
+            "agent": "channel-planner",
+            "task": "Plan the media mix within budget.",
+            "dependsOn": ["audience-analyst", "art-director"]
+          }
+        ],
+        "budgetGuidance": "Keep a little in reserve."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "task": "Find the audience to win and why."
+      }
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_audience_segments",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_competitors",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_market_signals",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "report_research",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "primarySegmentId": "hs-seg-idle-cash",
+        "secondarySegmentIds": ["hs-seg-rate-shoppers"],
+        "insights": [
+          {
+            "text": "Searches for 'sweep account rate' are up 40% since the October rate decision.",
+            "sources": ["hs-seg-idle-cash", "hs-sig-rate-attention"]
+          }
+        ],
+        "opportunities": ["Own the seasonal moment before competitors do."],
+        "competitorWatch": [
+          {
+            "competitorId": "hs-comp-meridian",
+            "implication": "Avoid their price-led framing."
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "art-director",
+        "task": "Develop the concept from the research."
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "art-director",
+        "question": "Which segment should the visuals speak to first?"
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "audience-analyst",
+        "question": "Which segment should the visuals speak to first?"
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "find_approved_assets",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "propose_creative",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "name": "Warm Up",
+        "bigIdea": "The season's comfort, close to home.",
+        "visualDirection": "Close crops with natural light.",
+        "palette": ["#0B2545", "#5C6B73"],
+        "mood": "Cozy",
+        "assets": [
+          {
+            "assetId": "hs-img-rate-hero",
+            "use": "Email hero and display"
+          },
+          {
+            "assetId": "hs-img-logo",
+            "use": "Sign-off"
+          }
+        ],
+        "rationale": "Speaks to the research's primary segment."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "art-director",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "task": "Write copy for email and search."
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_channel_specs",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "copy-lead",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "art-director",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "define_term",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "term": "paid search CPC"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "write_copy",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "tagline": "Warm up with us",
+        "pillars": ["Seasonal", "Local"],
+        "assets": [
+          {
+            "channel": "email",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more",
+            "disclosure": "Rates are variable and may change. Deposits are FDIC insured up to applicable limits."
+          },
+          {
+            "channel": "paid-search",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more",
+            "disclosure": "Rates are variable and may change. Deposits are FDIC insured up to applicable limits."
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "verdict": "revise",
+        "feedback": "Add a display asset."
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_channel_specs",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "copy-lead",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "art-director",
+        "question": "What tone should the headlines carry?"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "define_term",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "term": "paid search CPC"
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_brand_guidelines",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "write_copy",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "tagline": "Warm up with us",
+        "pillars": ["Seasonal", "Local"],
+        "assets": [
+          {
+            "channel": "email",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more",
+            "disclosure": "Rates are variable and may change. Deposits are FDIC insured up to applicable limits."
+          },
+          {
+            "channel": "paid-search",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more",
+            "disclosure": "Rates are variable and may change. Deposits are FDIC insured up to applicable limits."
+          },
+          {
+            "channel": "display",
+            "headline": "Warm up with us",
+            "body": "Seasonal favorites are here.",
+            "cta": "Learn more",
+            "disclosure": "Rates are variable and may change. Deposits are FDIC insured up to applicable limits."
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "channel-planner",
+        "task": "Plan the media mix within budget."
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "get_channel_benchmarks",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "answer_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "from": "channel-planner",
+        "question": "Which channels do you have copy for?"
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "ask_teammate",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "to": "copy-lead",
+        "question": "Which channels do you have copy for?"
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "plan_media",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "lines": [
+          {
+            "channel": "paid-search",
+            "budgetUsd": 24000,
+            "start": "2027-01-05",
+            "end": "2027-02-28",
+            "segmentId": "hs-seg-idle-cash",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "email",
+            "budgetUsd": 9000,
+            "start": "2027-01-05",
+            "end": "2027-02-28",
+            "segmentId": "hs-seg-idle-cash",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "display",
+            "budgetUsd": 12000,
+            "start": "2027-01-05",
+            "end": "2027-02-28",
+            "segmentId": "hs-seg-idle-cash",
+            "objective": "Drive visits."
+          },
+          {
+            "channel": "online-video",
+            "budgetUsd": 9000,
+            "start": "2027-01-05",
+            "end": "2027-02-28",
+            "segmentId": "hs-seg-idle-cash",
+            "objective": "Drive visits."
+          }
+        ],
+        "kpis": ["Clicks", "Cost per click"],
+        "rationale": "Search captures intent; display and video build reach."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "review_work",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "channel-planner",
+        "verdict": "accept"
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Harborstone Wealth campaign.",
+        "resolutions": [],
+        "milestones": [
+          {
+            "date": "2027-01-05",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-02-28",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "reconcile_plan",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "positioning": "Warm, local Harborstone Wealth campaign.",
+        "resolutions": [
+          {
+            "conflictId": "uncopied:online-video",
+            "resolution": "Reuse the display creative for this channel."
+          }
+        ],
+        "milestones": [
+          {
+            "date": "2027-01-05",
+            "label": "Launch"
+          },
+          {
+            "date": "2027-02-28",
+            "label": "Wrap-up and read-out"
+          }
+        ],
+        "successMetrics": ["Clicks against plan", "Cost per click"]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_compliance_review",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Please check the copy and its disclosures before the client sees it."
+      }
+    }
+  ]
+}

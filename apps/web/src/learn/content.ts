@@ -922,12 +922,17 @@ Latency and tokens are recorded before judging. The Evaluations view shows each 
 ::: details Routing checks and the life-sciences scenarios
 **Routing checks.** \`pnpm eval\` runs the routing set through the production policy and intent routers, without a model, on every verify. In the live run, read-style Salesforce tools are fixtures, so scores measure orchestration, not Salesforce agent quality. A held-out set of paraphrases guards the router against overfitting. The first published run found a real routing bug: any prompt mentioning "campaign" forced the summary tool.
 
+**Tool-call checks.** The same \`pnpm eval\` also checks recorded tool traces from the campaign team, with no model call. Each case in \`packages/evals/cases/tool-calls\` holds who called which tool, with what input, and what the gateway decided, plus what the trace must show: the key calls in order, tools that must never run, calls the gateway must have refused, and the shape of each save's input (for example, every research insight cites sources, and every drafted module names its approved claims). Two rules apply to every case: an agent may call only the tools its definition offers, and a call that succeeds must carry an allow decision. A worker test runs the scripted scenarios again and fails if the live call sequence drifts from the recorded one, so the stored traces cannot go stale. To turn a bad run from the run library into a regression case, run \`pnpm eval:promote --run <id> --id <case> --forbid <tool>\`: it writes the case file, you add input checks, and the case fails until the bug is fixed.
+
 **Life-sciences scenarios.** Four Lumera Therapeutics scenarios:
 - A target list, a claims check and a hospital plan, whose rubrics check that the answer cites the trial and MLR approval IDs the tools returned, blocks unsupported and off-label claims instead of rewording them, and names groups rather than clinicians.
 - One drug's materials compared across Aprimo, the claims library and the HCP website; the rubric checks that the answer names the systems, flags the page that is live with an expired approval, and says the systems are mocked.
 :::
 `,
-        inDemo: ["Evaluations view", "scripts/run-live-evals.mjs, packages/evals"],
+        inDemo: [
+          "Evaluations view",
+          "scripts/run-live-evals.mjs, scripts/promote-run.mjs, packages/evals",
+        ],
         resources: [R.evals, R.buildingAgents],
       },
       {

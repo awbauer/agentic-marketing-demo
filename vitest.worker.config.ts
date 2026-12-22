@@ -17,6 +17,9 @@ export default defineConfig({
       "@northstar/evals/pricing": fileURLToPath(
         new URL("./packages/evals/src/pricing.ts", import.meta.url),
       ),
+      "@northstar/evals/tool-calls": fileURLToPath(
+        new URL("./packages/evals/src/tool-calls.ts", import.meta.url),
+      ),
     },
   },
   plugins: [
