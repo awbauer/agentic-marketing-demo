@@ -214,9 +214,12 @@ class AgentOAuthProvider implements OAuthClientProvider {
   }
 
   async saveTokens(tokens: StoredOAuthTokens) {
+    const previous = await this.tokens();
     await this.#write("tokens", tokens);
-    // Code exchange or refresh is over; a later sign-in must discover afresh.
-    this.invalidateCredentials("discovery");
+    // A new access token ends a code exchange or refresh, so a later sign-in must discover afresh.
+    // The SDK also re-saves unchanged tokens (to stamp their issuer) just before it may redirect,
+    // and that sign-in still needs the state.
+    if (previous?.access_token !== tokens.access_token) this.invalidateCredentials("discovery");
   }
 
   redirectToAuthorization(authorizationUrl: URL) {
@@ -237,7 +240,7 @@ class AgentOAuthProvider implements OAuthClientProvider {
    * RFC 9207: the SDK compares the callback's `iss` with the issuer recorded here, at redirect time,
    * rather than one re-discovered after the redirect. Authorization-server metadata is public, so it
    * is stored unsealed. The SDK also saves it during a silent token refresh, so it is dropped when
-   * tokens are saved, around `connect`, and once a callback is handled.
+   * the access token changes, around `connect`, and once a callback is handled.
    */
   async saveDiscoveryState(state: OAuthDiscoveryState) {
     this.host.storage.kvPut(this.key("discovery"), JSON.stringify(state));

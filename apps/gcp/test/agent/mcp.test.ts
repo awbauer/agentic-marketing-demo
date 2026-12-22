@@ -391,6 +391,31 @@ describe("MCP client authorization response issuer (RFC 9207)", () => {
     expect(server.agent()?.ctx.storage.kvGet("mcp:test-server:discovery")).toBeUndefined();
   });
 
+  it("completes a re-sign-in that starts from unstamped tokens with no refresh token", async () => {
+    const mcp = await protectedMcp();
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    await authorize(server, authUrl);
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    // What an older SDK stored: no issuer stamp, and here nothing to refresh with.
+    server
+      .agent()
+      ?.ctx.storage.kvPut(
+        "mcp:test-server:tokens",
+        `plain:${JSON.stringify({ access_token: "stale", token_type: "Bearer" })}`,
+      );
+    await server.agent()?.mcp.establish("test-server");
+    const provider = server.agent()?.mcp.mcpConnections["test-server"]?.authProvider;
+    const state = new URL(provider?.authUrl ?? "").searchParams.get("state");
+    await server.api(`/agent/mcp/callback?code=the-code&state=${state}`, { redirect: "manual" });
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    expect(mcp.log.tokenRequests).toHaveLength(2);
+  });
+
   it("drops the recorded discovery state once the callback is handled", async () => {
     const { mcp, server, callback, state } = await started({ advertiseIss: true });
     const storage = server.agent()?.ctx.storage;
