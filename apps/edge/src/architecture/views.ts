@@ -256,24 +256,70 @@ export async function trustView(ctx: Ctx) {
   };
 }
 
-export const a2aCard = (agentId: string, origin: string) => {
+/**
+ * Declared in `capabilities.extensions` so a reader (or a client that checks) can tell the card
+ * is a mock without breaking validity against the A2A v1.0 AgentCard schema.
+ */
+export const MOCK_CARD_EXTENSION = "urn:northstar:a2a:mock-card:v1";
+
+/**
+ * Reserved host (RFC 2606 `.invalid`): a well-formed absolute HTTPS URL, as the spec requires for
+ * `supportedInterfaces[].url`, that can never resolve. Swap for the real origin when an A2A
+ * server exists.
+ */
+export const MOCK_A2A_ORIGIN = "https://a2a-mock.invalid";
+
+/**
+ * A MOCK A2A v1.0 Agent Card for a partner agent. Field names follow the JSON form (camelCase),
+ * and there is no top-level `url`. No A2A server exists: the interface URL points at a reserved
+ * host, and the real call is a Salesforce Hosted MCP action over per-user OAuth. Registry-only
+ * facts (identity, policy, human gate, lifecycle) ride in the mock extension's `params`.
+ */
+export const a2aCard = (agentId: string) => {
   const agent = AGENT_REGISTRY.find((item) => item.id === agentId);
   if (!agent?.a2a) return null;
   return {
-    name: agent.name,
-    description: agent.summary,
-    url: new URL(agent.a2a.endpoint, origin).toString(),
-    version: agent.version,
+    name: `${agent.name} (mock card)`,
+    description: `MOCK CARD, not served by a live A2A endpoint. ${agent.summary}`,
+    supportedInterfaces: [
+      {
+        url: new URL(agent.a2a.endpoint, MOCK_A2A_ORIGIN).toString(),
+        protocolBinding: "JSONRPC",
+        protocolVersion: "1.0",
+      },
+    ],
     provider: { organization: "Salesforce (sandbox)", url: "https://developer.salesforce.com" },
-    capabilities: { streaming: false, pushNotifications: false },
+    version: agent.version,
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      extendedAgentCard: false,
+      extensions: [
+        {
+          uri: MOCK_CARD_EXTENSION,
+          description:
+            "This card is a mock. The interface URL is a reserved placeholder and nothing answers there. The partner is reached as a Salesforce Hosted MCP action.",
+          required: false,
+          params: {
+            mock: true,
+            contract: agent.a2a.contract,
+            identity: agent.a2a.identity,
+            policy: agent.a2a.policy,
+            humanGate: agent.humanGate,
+            lifecycle: agent.lifecycle,
+          },
+        },
+      ],
+    },
     defaultInputModes: ["application/json"],
     defaultOutputModes: ["application/json"],
-    skills: [{ id: agent.id, name: agent.name, description: agent.a2a.contract }],
-    "x-northstar": {
-      identity: agent.a2a.identity,
-      policy: agent.a2a.policy,
-      humanGate: agent.humanGate,
-      lifecycle: agent.lifecycle,
-    },
+    skills: [
+      {
+        id: agent.id,
+        name: agent.name,
+        description: agent.a2a.contract,
+        tags: ["salesforce", "partner", agent.scope],
+      },
+    ],
   };
 };

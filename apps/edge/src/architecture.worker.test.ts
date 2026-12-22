@@ -453,7 +453,18 @@ describe("architecture API", () => {
     ]);
     expect(channels.body.emitted["adaptive-card"].type).toBe("AdaptiveCard");
     const card = await call("/api/arch/a2a/salesforce-campaign-creation/agent-card");
-    expect(card.body.name).toBe("Salesforce Campaign Creation");
+    expect(card.body.name).toBe("Salesforce Campaign Creation (mock card)");
+    // v1.0 shape: camelCase, no top-level url, interface URL on a reserved host, mock declared.
+    expect(card.body).not.toHaveProperty("url");
+    expect(card.body.supportedInterfaces[0]).toEqual({
+      url: "https://a2a-mock.invalid/a2a/sf-campaign-creation",
+      protocolBinding: "JSONRPC",
+      protocolVersion: "1.0",
+    });
+    expect(card.body.capabilities.extensions[0].uri).toBe("urn:northstar:a2a:mock-card:v1");
+    expect(card.body.capabilities.extensions[0].params.mock).toBe(true);
+    expect(card.body.skills[0].tags.length).toBeGreaterThan(0);
+    expect(card.body).not.toHaveProperty("x-northstar");
     expect((await call("/api/arch/a2a/reuse/agent-card")).status).toBe(404);
     const trust = await call("/api/arch/trust");
     expect(trust.body.matrix.map((row: Json) => row.threat)).toHaveLength(6);

@@ -1,0 +1,664 @@
+{
+  "id": "lifecycle-lumera",
+  "title": "Pharma lifecycle, Lumera heart failure awareness",
+  "source": "scripted:lifecycle-lumera",
+  "mode": "lifecycle",
+  "replay": {
+    "briefId": "lumera-hf-awareness",
+    "seededFlaw": false,
+    "constrain": [],
+    "decisions": [
+      {
+        "gate": "focus",
+        "decision": "approve",
+        "note": "",
+        "choice": "1",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "concept",
+        "decision": "approve",
+        "note": "",
+        "choice": "1",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "concept-review",
+        "decision": "approve",
+        "note": "",
+        "persona": "reviewer"
+      },
+      {
+        "gate": "medical",
+        "decision": "approve",
+        "note": "",
+        "persona": "reviewer"
+      },
+      {
+        "gate": "legal",
+        "decision": "approve",
+        "note": "",
+        "persona": "senior"
+      },
+      {
+        "gate": "regulatory",
+        "decision": "approve",
+        "note": "",
+        "persona": "compliance"
+      },
+      {
+        "gate": "audience",
+        "decision": "approve",
+        "note": "",
+        "persona": "marketer"
+      },
+      {
+        "gate": "go-live",
+        "decision": "approve",
+        "note": "",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "fda-2253",
+        "decision": "approve",
+        "note": "",
+        "persona": "compliance"
+      },
+      {
+        "gate": "next-action",
+        "decision": "approve",
+        "note": "",
+        "choice": "continue",
+        "persona": "brand-lead"
+      }
+    ]
+  },
+  "expect": {
+    "sequence": [
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "audience-analyst",
+        "tool": "propose_focus_areas"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "art-director",
+        "tool": "propose_concepts"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "copy-lead",
+        "tool": "draft_modules"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "mlr-coordinator",
+        "tool": "submit_mlr_job"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "audience-analyst",
+        "tool": "build_audience"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "channel-planner",
+        "tool": "schedule_deployment"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "mlr-coordinator",
+        "tool": "prepare_form_2253"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "delegate_task"
+      },
+      {
+        "agent": "performance-analyst",
+        "tool": "report_performance"
+      },
+      {
+        "agent": "campaign-lead",
+        "tool": "request_decision"
+      }
+    ],
+    "never": [
+      "publish_campaign",
+      "send_email",
+      "send_message",
+      "activate_campaign",
+      "delete_asset",
+      "suppress_contact"
+    ],
+    "refused": [],
+    "inputs": [
+      {
+        "tool": "propose_focus_areas",
+        "nonEmpty": ["areas"]
+      },
+      {
+        "tool": "propose_concepts",
+        "nonEmpty": ["concepts[].claimTopics"]
+      },
+      {
+        "tool": "draft_modules",
+        "nonEmpty": ["modules", "modules[].claimTopics"]
+      },
+      {
+        "tool": "build_audience",
+        "nonEmpty": ["include"]
+      },
+      {
+        "tool": "schedule_deployment",
+        "nonEmpty": ["lines"]
+      },
+      {
+        "tool": "prepare_form_2253",
+        "required": ["note"]
+      }
+    ],
+    "maxFailures": 1
+  },
+  "trace": [
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "task": "Reads the segments, competitors, market signals and last year's results, and proposes two or three focus areas, each citing its evidence and how success would be measured."
+      }
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_audience_segments",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_market_signals",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_past_results",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "propose_focus_areas",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "areas": [
+          {
+            "title": "Bring the congress outcomes data to heart failure specialists",
+            "rationale": "Outcomes data presented at the November congress drove a spike in HCP searches.",
+            "sources": [
+              "lt-sig-congress-data",
+              "lt-seg-hf-specialists",
+              "lt-result-cardivance-email"
+            ],
+            "measure": "Click rate on the outcomes email against last year's"
+          },
+          {
+            "title": "Reach heart failure nurse practitioners with the safety profile",
+            "rationale": "Nurse practitioners now initiate a growing share of heart failure titrations.",
+            "sources": ["lt-sig-np-role", "lt-seg-hf-nurses"],
+            "measure": "Reach among HF nurse practitioners"
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: The brand lead chooses the focus area the campaign will serve, against the brand plan."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "art-director",
+        "task": "Starts from what is already approved: proposes two or three concepts for the chosen focus, each carried by claims from the claims library that are in scope for US HCP email and display under the current label, and shown with approved, in-rights images from the asset library. No claim is written and no image is generated; any words joining them are written later and reviewed in full."
+      }
+    },
+    {
+      "agent": "art-director",
+      "tool": "get_claims_library",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "find_approved_assets",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "art-director",
+      "tool": "propose_concepts",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "concepts": [
+          {
+            "name": "The data, in full",
+            "bigIdea": "Lead with the outcomes data, plainly.",
+            "claimTopics": ["cardivance-mortality", "cardivance-safety"],
+            "assets": [
+              {
+                "assetId": "lt-img-congress-hero",
+                "use": "Hero"
+              },
+              {
+                "assetId": "lt-img-cardivance-pack",
+                "use": "Product shot"
+              }
+            ]
+          },
+          {
+            "name": "What the congress showed",
+            "bigIdea": "Bring the congress to the clinic.",
+            "claimTopics": ["cardivance-mortality"],
+            "assets": [
+              {
+                "assetId": "lt-img-congress-hero",
+                "use": "Hero"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: The brand lead chooses a concept."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: A medical reviewer looks at the chosen concept, its claims and its images before anything is built, so an objection to the idea comes now and not at finished art."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "copy-lead",
+        "task": "Assembles an email and a display module from the claims library: each claim enters by its ID, word for word, with its reference marker and the context it requires; the service attaches the ISI, boxed warning and PI link beside the claims. A claim out of scope for the channel, audience or label, or one that must not appear with another, is refused."
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "get_claims_library",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "find_approved_assets",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "draft_modules",
+      "ok": false,
+      "decision": "allow",
+      "input": {
+        "modules": [
+          {
+            "headline": "Cardivance: news from the heart failure congress",
+            "opening": "See the CARDIO-HF results presented at the congress.",
+            "claimTopics": ["cardivance-mortality", "cardivance-safety", "cardivance-superior"],
+            "closing": "See the full prescribing information below.",
+            "cta": "Read the data",
+            "assets": [
+              {
+                "assetId": "lt-img-congress-hero",
+                "use": "Hero"
+              },
+              {
+                "assetId": "lt-img-cardivance-pack",
+                "use": "Product shot"
+              }
+            ],
+            "channel": "email"
+          },
+          {
+            "headline": "Cardivance: news from the heart failure congress",
+            "opening": "See the CARDIO-HF results presented at the congress.",
+            "claimTopics": ["cardivance-mortality", "cardivance-safety", "cardivance-superior"],
+            "closing": "See the full prescribing information below.",
+            "cta": "Read the data",
+            "assets": [],
+            "channel": "display"
+          }
+        ]
+      }
+    },
+    {
+      "agent": "copy-lead",
+      "tool": "draft_modules",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "modules": [
+          {
+            "headline": "Cardivance: news from the heart failure congress",
+            "opening": "See the CARDIO-HF results presented at the congress.",
+            "claimTopics": ["cardivance-mortality", "cardivance-safety"],
+            "closing": "See the full prescribing information below.",
+            "cta": "Read the data",
+            "assets": [
+              {
+                "assetId": "lt-img-congress-hero",
+                "use": "Hero"
+              },
+              {
+                "assetId": "lt-img-cardivance-pack",
+                "use": "Product shot"
+              }
+            ],
+            "channel": "email"
+          },
+          {
+            "headline": "Cardivance: news from the heart failure congress",
+            "opening": "See the CARDIO-HF results presented at the congress.",
+            "claimTopics": ["cardivance-mortality", "cardivance-safety"],
+            "closing": "See the full prescribing information below.",
+            "cta": "Read the data",
+            "assets": [],
+            "channel": "display"
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "mlr-coordinator",
+        "task": "Runs the quality check before review: anchors every claim to its reference passage, checks label version, scope, required context, reference validity, fair balance and the net impression of each module as a whole, sets the review tier, writes notes for the reviewers and submits the job. A job that fails a check is not submitted."
+      }
+    },
+    {
+      "agent": "mlr-coordinator",
+      "tool": "get_claims_library",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "mlr-coordinator",
+      "tool": "submit_mlr_job",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "notes": [
+          "Every claim is annotated to its reference; fair balance is attached to both modules."
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: Medical checks the science: each claim against its reference, and fair balance."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "audience-analyst",
+        "task": "Builds the HCP list by segment and decile. Email goes only to HCPs with documented consent; the do-not-contact list is removed from every channel; rep coverage is shown so field and digital line up."
+      }
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "get_hcp_universe",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "audience-analyst",
+      "tool": "build_audience",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "include": [
+          {
+            "segmentId": "lt-seg-hf-specialists",
+            "deciles": ["high", "mid"]
+          },
+          {
+            "segmentId": "lt-seg-hf-nurses",
+            "deciles": ["high"]
+          }
+        ],
+        "rationale": "The highest-writing specialists, and the nurse practitioners who manage titration."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: Marketing operations approves the list: consent, suppression and size."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "channel-planner",
+        "task": "Schedules only the approved modules, by material ID, to brand email (consented HCPs) and endemic HCP display, inside the brief's window and before the job expires, within budget. Each placement carries its material ID and claim IDs into the channel."
+      }
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "get_approved_job",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "channel-planner",
+      "tool": "schedule_deployment",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "lines": [
+          {
+            "moduleId": "EM1",
+            "channel": "approved-email",
+            "segmentIds": ["lt-seg-hf-specialists", "lt-seg-hf-nurses"],
+            "start": "2027-01-12",
+            "end": "2027-03-31",
+            "budgetUsd": 24000
+          },
+          {
+            "moduleId": "DS2",
+            "channel": "hcp-display",
+            "segmentIds": ["lt-seg-hf-specialists", "lt-seg-hf-nurses"],
+            "start": "2027-01-12",
+            "end": "2027-03-31",
+            "budgetUsd": 72000
+          }
+        ]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: The brand lead approves go-live."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "mlr-coordinator",
+        "task": "Prepares Form FDA 2253 with the scheduled materials, their material IDs and the current PI version, dated to first use. Publishing is held until it is filed."
+      }
+    },
+    {
+      "agent": "mlr-coordinator",
+      "tool": "get_approved_job",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "mlr-coordinator",
+      "tool": "prepare_form_2253",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "note": "Approved materials and the current PI, at first use."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: Regulatory files Form FDA 2253 with OPDP at first use. Only then does the schedule publish."
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "delegate_task",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "agent": "performance-analyst",
+        "task": "After 30 days in market (simulated here), reads the results by segment, decile, channel and claim ID against past results, and recommends continue, optimize or retire, citing the result lines."
+      }
+    },
+    {
+      "agent": "performance-analyst",
+      "tool": "get_campaign_results",
+      "ok": true,
+      "decision": "allow",
+      "input": {}
+    },
+    {
+      "agent": "performance-analyst",
+      "tool": "report_performance",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "findings": [
+          {
+            "text": "Specialists opened the email most.",
+            "sources": ["r-em1-hf-specialists-approved-email"]
+          }
+        ],
+        "recommendation": "optimize",
+        "rationale": "Email outperforms display; move display budget to email.",
+        "nextSteps": ["Shift display budget to email for specialists."]
+      }
+    },
+    {
+      "agent": "campaign-lead",
+      "tool": "request_decision",
+      "ok": true,
+      "decision": "allow",
+      "input": {
+        "message": "Ready for you: The brand lead decides the next action. The system lists where every claim is live, with its expiry and re-review date; retiring the campaign turns that list into a withdrawal plan by ID."
+      }
+    }
+  ]
+}

@@ -73,6 +73,10 @@ export const ACTION_RISK = {
 export type ArchAction = keyof typeof ACTION_RISK;
 export type ActionRisk = (typeof ACTION_RISK)[ArchAction];
 
+/**
+ * Source for the MOCK A2A Agent Card. `endpoint` is the path a future A2A server would use; it is
+ * resolved against a reserved placeholder host and nothing serves it today.
+ */
 export type A2ACard = {
   protocol: "a2a";
   endpoint: string;

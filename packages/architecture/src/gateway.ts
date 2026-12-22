@@ -556,7 +556,7 @@ export function identityChain(
       hop: "partner",
       label: "Partner agent",
       identity: options.partner,
-      detail: "Identity verified per call over A2A; data stays home",
+      detail: "Identity verified per call with per-user OAuth; data stays home",
       verified: true,
     });
   return chain;

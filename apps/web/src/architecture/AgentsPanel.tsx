@@ -26,7 +26,11 @@ type Registry = {
 const ROWS = [
   { domain: "commercial", label: "Commercial agents", hint: "we build · the lifecycle" },
   { domain: "platform", label: "Marketing platform agents", hint: "platform · consumed as-is" },
-  { domain: "partner", label: "Partner agents", hint: "theirs · federated over A2A" },
+  {
+    domain: "partner",
+    label: "Partner agents",
+    hint: "theirs · reached over Salesforce Hosted MCP",
+  },
 ] as const;
 
 function AgentChip({
@@ -193,7 +197,7 @@ export function AgentsPanel({
             <p className="arch-note">
               Partner contract: {selected.a2a.contract} Identity {selected.a2a.identity}.{" "}
               <a href={`/api/arch/a2a/${selected.id}/agent-card`} target="_blank" rel="noreferrer">
-                Agent Card
+                Mock A2A Agent Card
               </a>
             </p>
           )}

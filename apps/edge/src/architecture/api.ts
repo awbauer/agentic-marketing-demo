@@ -300,7 +300,7 @@ export async function handleArchitecture(
         await invoke(
           ctx,
           { principal: { type: "persona", id: ctx.user.persona }, action: "read_registry" },
-          () => a2aCard(card[1] as string, url.origin),
+          () => a2aCard(card[1] as string),
         )
       ).value;
       if (!found) throw new ArchError(404, "NOT_FOUND", `${card[1]} is not a partner agent.`);

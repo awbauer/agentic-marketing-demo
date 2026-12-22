@@ -55,7 +55,8 @@ import { dataPlatform, storeLabel } from "../platform/data";
 import { continueLifecycleRun } from "./lifecycle";
 import { runSpecialist } from "./specialists";
 import { serverHost } from "../platform/models";
-import { leadTurnLimit, recordLimit, runLimit } from "./limits";
+import { leadTurnLimit, type LimitHit, recordLimit, runLimit } from "./limits";
+import { newSaveState, refusal, stuckOnRefusal } from "./repeat-guard";
 
 /** How many times the lead may send one spoke's work back. */
 const REVISION_LIMIT = 2;
@@ -348,6 +349,8 @@ function announceWait(run: TeamRun) {
 async function drive(run: TeamRun, messages: ModelMessage[]) {
   const model = teamModel(run, TEAM_DIRECTOR);
   let stopped = false;
+  // The same refusal in a row ends the turn, as it ends a worker's assignment.
+  const refused = newSaveState();
   const tools = {
     next_step: tool({
       description:
@@ -384,7 +387,11 @@ async function drive(run: TeamRun, messages: ModelMessage[]) {
       }),
       execute: async (input) => {
         try {
-          return await step(run, input as DirectorInput);
+          const result = await step(run, input as DirectorInput);
+          const error = (result as { error?: unknown } | null)?.error;
+          if (typeof error === "string") refusal(refused, [error]);
+          else Object.assign(refused, { lastRefusal: undefined, repeats: 0 });
+          return result;
         } catch (failure) {
           if (failure instanceof ArchError && failure.status === 403) stopped = true;
           return { error: failure instanceof Error ? failure.message : String(failure) };
@@ -395,7 +402,15 @@ async function drive(run: TeamRun, messages: ModelMessage[]) {
   // Each turn runs up to 24 steps; a turn that ends without a proposal gets a reminder, twice.
   // Hard limits (limits.ts): this turn's lead tool calls, and the whole run's model calls and tokens.
   const turnStart = run.events.length;
-  const limited = () => leadTurnLimit(run, TEAM_DIRECTOR, turnStart) ?? runLimit(run);
+  const stuck = (): LimitHit | null =>
+    stuckOnRefusal(refused)
+      ? {
+          scope: "turn",
+          limit: "sameRefusals",
+          detail: `The lead was refused ${refused.repeats} times in a row for the same reason: ${refused.lastRefusal}`,
+        }
+      : null;
+  const limited = () => stuck() ?? leadTurnLimit(run, TEAM_DIRECTOR, turnStart) ?? runLimit(run);
   const halted = () => Boolean(run.waiting) || run.finished || stopped || limited() !== null;
   for (let attempt = 0; attempt < TEAM_STEP_CAPS.tries && !halted(); attempt += 1) {
     if (attempt > 0)
