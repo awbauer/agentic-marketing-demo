@@ -12,13 +12,10 @@ const KEY = Buffer.alloc(32, 7).toString("base64");
 const ACCESS_TOKEN = "access-token-that-must-never-be-stored-in-clear";
 
 /** An OAuth-protected streamable-HTTP MCP server: PRM + AS metadata, DCR, PKCE token exchange. */
-async function startProtectedMcp(options: { advertiseIss?: boolean; legacyOnly?: boolean } = {}) {
-  const log = {
-    registrations: 0,
-    tokenRequests: [] as URLSearchParams[],
-    mcpHeaders: [] as { method: string | undefined; name: string | undefined }[],
-  };
+async function startProtectedMcp(options: { advertiseIss?: boolean } = {}) {
+  const log = { registrations: 0, tokenRequests: [] as URLSearchParams[] };
   let base = "";
+  let accessToken = ACCESS_TOKEN;
   const server: Server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", base);
     const chunks: Buffer[] = [];
@@ -52,17 +49,18 @@ async function startProtectedMcp(options: { advertiseIss?: boolean; legacyOnly?:
     if (url.pathname === "/token") {
       const form = new URLSearchParams(body);
       log.tokenRequests.push(form);
-      if (form.get("code") !== "the-code" || !form.get("code_verifier"))
+      if (form.get("grant_type") === "refresh_token") accessToken = `${ACCESS_TOKEN}-refreshed`;
+      else if (form.get("code") !== "the-code" || !form.get("code_verifier"))
         return send(400, { error: "invalid_grant" });
       return send(200, {
-        access_token: ACCESS_TOKEN,
+        access_token: accessToken,
         token_type: "Bearer",
         expires_in: 3600,
         refresh_token: "refresh-token",
       });
     }
     if (url.pathname === "/mcp") {
-      if (req.headers.authorization !== `Bearer ${ACCESS_TOKEN}`)
+      if (req.headers.authorization !== `Bearer ${accessToken}`)
         return send(
           401,
           { error: "invalid_token" },
@@ -70,17 +68,6 @@ async function startProtectedMcp(options: { advertiseIss?: boolean; legacyOnly?:
             "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"`,
           },
         );
-      log.mcpHeaders.push({
-        method: req.headers["mcp-method"] as string | undefined,
-        name: req.headers["mcp-name"] as string | undefined,
-      });
-      // A 2025-only server has never heard of the discovery probe.
-      if (options.legacyOnly && req.headers["mcp-method"] === "server/discover")
-        return send(400, {
-          jsonrpc: "2.0",
-          id: null,
-          error: { code: -32000, message: "Bad Request: Server not initialized" },
-        });
       const headers = new Headers();
       for (const [key, value] of Object.entries(req.headers))
         if (typeof value === "string") headers.set(key, value);
@@ -111,6 +98,9 @@ async function startProtectedMcp(options: { advertiseIss?: boolean; legacyOnly?:
   return {
     url: `${base}/mcp`,
     log,
+    expireAccessToken: () => {
+      accessToken = "expired";
+    },
     close: async () => {
       server.closeAllConnections();
       server.close();
@@ -131,7 +121,7 @@ async function agentServer(env: TestEnv, snapshots = new MemorySnapshotStore()) 
   return server;
 }
 
-async function protectedMcp(options: { advertiseIss?: boolean; legacyOnly?: boolean } = {}) {
+async function protectedMcp(options: { advertiseIss?: boolean } = {}) {
   const mcp = await startProtectedMcp(options);
   cleanups.push(mcp.close);
   return mcp;
@@ -349,19 +339,40 @@ describe("MCP client authorization response issuer (RFC 9207)", () => {
     expect(JSON.stringify(after)).not.toContain(ATTACKER_TEXT);
   });
 
-  it("drops the recorded discovery state once the callback is handled", async () => {
-    const { mcp, server, callback, state } = await started({ advertiseIss: true });
-    const storage = server.agent()?.ctx.storage;
-    expect(storage?.kvGet("mcp:test-server:discovery")).toBeTruthy();
-    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
-    await until(async () => (await state())?.state === "ready");
-    expect(storage?.kvGet("mcp:test-server:discovery")).toBeUndefined();
+  it("rejects an error callback once an earlier callback has used up the recorded issuer", async () => {
+    const { server, callback, state } = await started();
+    // A second sign-in state that is still valid when the first callback fails.
+    server
+      .agent()
+      ?.ctx.storage.kvPut(
+        "mcp:test-server:state:second",
+        JSON.stringify({ createdAt: Date.now() }),
+      );
+    await callback({ error: "access_denied" });
+    await callback({
+      state: "second.test-server",
+      error: "access_denied",
+      error_description: ATTACKER_TEXT,
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("Start the connection again");
+    expect(JSON.stringify(after)).not.toContain(ATTACKER_TEXT);
   });
-});
 
-describe("MCP client protocol negotiation and request headers (SEP-2243)", () => {
-  async function callEcho(options: { legacyOnly?: boolean } = {}) {
-    const mcp = await protectedMcp(options);
+  it("asks for a new sign-in when a pending flow has no recorded issuer", async () => {
+    const { mcp, server, callback, state } = await started();
+    server.agent()?.ctx.storage.kvDelete("mcp:test-server:discovery");
+    await callback({ code: "the-code" });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("Start the connection again");
+    expect(after?.error).not.toContain("discoveryState");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("does not keep discovery state after a silent token refresh", async () => {
+    const mcp = await protectedMcp();
     const server = await agentServer({ ENVIRONMENT: "local" });
     const { authUrl } = (await (
       await server.post("/agent/mcp/connect", { url: mcp.url })
@@ -370,28 +381,23 @@ describe("MCP client protocol negotiation and request headers (SEP-2243)", () =>
     };
     await authorize(server, authUrl);
     await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
-    const called = (await (
-      await server.post("/agent/mcp/call", {
-        name: "tool_testserver_echo_text",
-        args: { text: "hi" },
-      })
-    ).json()) as { result: { content: { text: string }[] } };
-    expect(called.result.content[0]?.text).toBe("echo hi");
-    return mcp.log.mcpHeaders;
-  }
-
-  it("sends Mcp-Method on every request and Mcp-Name on tool calls", async () => {
-    const headers = await callEcho();
-    expect(headers.every((entry) => entry.method !== undefined)).toBe(true);
-    expect(headers.find((entry) => entry.method === "tools/call")?.name).toBe("echo_text");
-    for (const entry of headers)
-      if (entry.method !== "tools/call") expect(entry.name).toBeUndefined();
+    // The access token stops working, so the next request refreshes it without a callback.
+    mcp.expireAccessToken();
+    await server.post("/agent/mcp/call", {
+      name: "tool_testserver_echo_text",
+      args: { text: "x" },
+    });
+    expect(mcp.log.tokenRequests.at(-1)?.get("grant_type")).toBe("refresh_token");
+    expect(server.agent()?.ctx.storage.kvGet("mcp:test-server:discovery")).toBeUndefined();
   });
 
-  it("falls back to the 2025 handshake for a server without 2026-07-28", async () => {
-    const headers = await callEcho({ legacyOnly: true });
-    // Only the probe carries the new header; everything after it is a 2025 exchange.
-    expect(headers.filter((e) => e.method && e.method !== "server/discover")).toEqual([]);
+  it("drops the recorded discovery state once the callback is handled", async () => {
+    const { mcp, server, callback, state } = await started({ advertiseIss: true });
+    const storage = server.agent()?.ctx.storage;
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeTruthy();
+    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
+    await until(async () => (await state())?.state === "ready");
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeUndefined();
   });
 });
 

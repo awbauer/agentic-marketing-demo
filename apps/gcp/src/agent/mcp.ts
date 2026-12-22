@@ -1,4 +1,5 @@
 import {
+  AuthorizationServerMismatchError,
   Client,
   IssuerMismatchError,
   type OAuthClientMetadata,
@@ -75,6 +76,7 @@ export type McpCallbackResult =
 const STATE_EXPIRATION_MS = 10 * 60 * 1000;
 const DISCOVERY_TIMEOUT_MS = 15_000;
 const MAX_ERROR_LENGTH = 500;
+const SIGN_IN_AGAIN = "This sign-in can no longer be verified. Start the connection again.";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the point is to strip them.
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const BLOCKED_HOSTNAMES = new Set(["0.0.0.0", "[::]", "metadata.google.internal", "metadata"]);
@@ -213,6 +215,8 @@ class AgentOAuthProvider implements OAuthClientProvider {
 
   async saveTokens(tokens: StoredOAuthTokens) {
     await this.#write("tokens", tokens);
+    // Code exchange or refresh is over; a later sign-in must discover afresh.
+    this.invalidateCredentials("discovery");
   }
 
   redirectToAuthorization(authorizationUrl: URL) {
@@ -232,7 +236,8 @@ class AgentOAuthProvider implements OAuthClientProvider {
   /**
    * RFC 9207: the SDK compares the callback's `iss` with the issuer recorded here, at redirect time,
    * rather than one re-discovered after the redirect. Authorization-server metadata is public, so it
-   * is stored unsealed. It is dropped once the callback is handled (see `handleCallbackRequest`).
+   * is stored unsealed. The SDK also saves it during a silent token refresh, so it is dropped when
+   * tokens are saved, around `connect`, and once a callback is handled.
    */
   async saveDiscoveryState(state: OAuthDiscoveryState) {
     this.host.storage.kvPut(this.key("discovery"), JSON.stringify(state));
@@ -296,12 +301,7 @@ class McpConnection {
   }
 
   #createClient() {
-    // `auto` probes for the 2026-07-28 revision, which carries `Mcp-Method`/`Mcp-Name` (SEP-2243),
-    // and falls back to the 2025 `initialize` handshake. The SDK's default is 2025 only.
-    return new Client(
-      { name: this.clientName, version: "0.0.1" },
-      { versionNegotiation: { mode: "auto" } },
-    );
+    return new Client({ name: this.clientName, version: "0.0.1" });
   }
 
   #createTransport() {
@@ -319,11 +319,13 @@ class McpConnection {
     }
     this.state = "connecting";
     this.error = null;
+    this.authProvider?.invalidateCredentials("discovery");
     const transport = this.#createTransport();
     try {
       await this.client.connect(transport);
       this.#transport = transport;
       this.#pendingAuthTransport = undefined;
+      this.authProvider?.invalidateCredentials("discovery");
       this.state = "connected";
     } catch (error) {
       const refused = this.authProvider?.vaultError ?? vaultFailure(error);
@@ -620,6 +622,9 @@ export class McpClientManager {
     provider.consumeState(state);
     if (conn.state !== "authenticating" && conn.state !== "failed")
       return this.#fail(conn, `Failed to authenticate from "${conn.state}" state`);
+    // Without the issuer recorded at redirect time the SDK would rediscover one for an error-shaped
+    // callback and then show its `error_description`. Fail closed instead.
+    if (!(await provider.discoveryState())) return this.#fail(conn, SIGN_IN_AGAIN);
     conn.state = "connecting";
     this.host.onServerStateChanged();
     try {
@@ -633,6 +638,8 @@ export class McpClientManager {
           conn,
           "Authorization response rejected: its issuer did not match the authorization server this sign-in started with.",
         );
+      if (AuthorizationServerMismatchError.isInstance(error))
+        return this.#fail(conn, SIGN_IN_AGAIN);
       return this.#fail(conn, provider.vaultError?.message ?? errorMessage(error));
     }
     provider.invalidateCredentials("discovery");
