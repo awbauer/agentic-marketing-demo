@@ -1,9 +1,10 @@
-import { readdir, readFile } from "node:fs/promises";
-import { TEAM_AGENTS } from "../packages/architecture/src/team.ts";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { requestedToolName } from "../apps/edge/src/turn-policy.ts";
 import { classifyPolicyIntent } from "../packages/contracts/src/index.ts";
 import { routingCases } from "../packages/evals/src/cases.ts";
-import { runToolCallCase, ToolCallCaseSchema } from "../packages/evals/src/tool-calls.ts";
 import { report } from "./lib/report.mjs";
 
 // The production routers: the policy router first, then the intent router. A prompt neither
@@ -32,27 +33,40 @@ console.log(
   `Routing evaluation: ${(score * 100).toFixed(0)}% (${results.filter((item) => item.passed).length}/${results.length}), threshold 90%.`,
 );
 
-// Tool-call evaluation: each case's recorded tool trace must meet its expectation, with every
-// call inside the agent's offered tools and no call the gateway refused having run. Every case
-// must pass; a regression case promoted from a bad run (pnpm eval:promote) is a case like any other.
-const CASES_DIRECTORY = "packages/evals/cases/tool-calls";
-const allowed = Object.fromEntries(TEAM_AGENTS.map((agent) => [agent.id, agent.tools]));
-const toolCases = [];
-for (const file of (await readdir(CASES_DIRECTORY)).filter((name) => name.endsWith(".json")).sort())
-  toolCases.push(
-    ToolCallCaseSchema.parse(JSON.parse(await readFile(`${CASES_DIRECTORY}/${file}`, "utf8"))),
-  );
-const toolResults = toolCases.map((testCase) => runToolCallCase(testCase, allowed));
-const toolPassed = toolResults.filter((result) => result.passed).length;
-const toolOk = toolResults.length > 0 && toolPassed === toolResults.length;
+// Tool-call evaluation: each case in packages/evals/cases/tool-calls is replayed through the current
+// gateway and services in the Workers runtime, with no model call. Every case must pass.
+const directory = await mkdtemp(join(tmpdir(), "tool-calls-"));
+const output = join(directory, "results.json");
+const replayRun = spawnSync(
+  "pnpm",
+  [
+    "exec",
+    "vitest",
+    "run",
+    "--config",
+    "vitest.worker.config.ts",
+    "team-tool-calls",
+    "--reporter=default",
+    "--reporter=json",
+    `--outputFile.json=${output}`,
+  ],
+  { stdio: "inherit" },
+);
+const replayed = await readFile(output, "utf8").then(JSON.parse, () => null);
+await rm(directory, { recursive: true, force: true });
+const toolResults = (replayed?.testResults ?? []).flatMap((file) =>
+  file.assertionResults.map((item) => ({
+    id: item.title,
+    passed: item.status === "passed",
+    failures: item.failureMessages,
+  })),
+);
+const toolOk = replayRun.status === 0 && toolResults.length > 0;
 await report("tool-call-evaluation", {
   status: toolOk ? "passed" : "failed",
   total: toolResults.length,
-  passed: toolPassed,
-  mode: "recorded-tool-traces-against-expectations",
+  passed: toolResults.filter((result) => result.passed).length,
+  mode: "recorded-calls-replayed-through-current-code",
   results: toolResults,
 });
-console.log(`Tool-call evaluation: ${toolPassed}/${toolResults.length} cases passed.`);
-for (const result of toolResults.filter((item) => !item.passed))
-  for (const failure of result.failures) console.error(`  ${result.id}: ${failure}`);
 if (score < 0.9 || !toolOk) process.exit(1);

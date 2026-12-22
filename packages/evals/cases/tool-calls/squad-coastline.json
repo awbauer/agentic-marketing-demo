@@ -3,6 +3,12 @@
   "title": "Squad run, Coastline Kitchen winter warmup",
   "source": "scripted:squad-coastline",
   "mode": "squad",
+  "replay": {
+    "briefId": "coastline-winter-warmup",
+    "seededFlaw": false,
+    "constrain": [],
+    "decisions": []
+  },
   "expect": {
     "sequence": [
       {

@@ -3,6 +3,12 @@
   "title": "Squad run, Harborstone cash at work",
   "source": "scripted:squad-harborstone",
   "mode": "squad",
+  "replay": {
+    "briefId": "harborstone-cash-at-work",
+    "seededFlaw": false,
+    "constrain": [],
+    "decisions": []
+  },
   "expect": {
     "sequence": [
       {

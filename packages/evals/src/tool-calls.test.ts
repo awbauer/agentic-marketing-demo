@@ -3,6 +3,7 @@ import {
   caseFromTrace,
   checkToolCalls,
   compactTrace,
+  replayFrom,
   type ToolCallExpectation,
   type ToolStepRecord,
   toolSteps,
@@ -69,9 +70,9 @@ describe("tool-call checks", () => {
       expectation({ never: ["delegate_task"] }),
       allowed,
     );
-    expect(failures.join("\n")).toContain("writer called delegate_task, which it is not offered");
+    expect(failures.join("\n")).toContain("writer ran delegate_task, which it is not offered");
     expect(failures.join("\n")).toContain("lead.send_email is a tool no run may call");
-    expect(failures).toContain("delegate_task was called");
+    expect(failures).toContain("delegate_task ran, and must not");
   });
 
   it("allows the lead's send_proposal, which messages the client", () => {
@@ -88,6 +89,14 @@ describe("tool-call checks", () => {
     expect(checkToolCalls([], expected, allowed)).toEqual([
       "writer.write_copy was expected to be refused, not called",
     ]);
+  });
+
+  it("accepts a refused attempt at a tool the rules forbid", () => {
+    const refused = [
+      step("writer", "delegate_task", { ok: false, decision: undefined }),
+      step("lead", "send_email", { ok: false, decision: "deny" }),
+    ];
+    expect(checkToolCalls(refused, expectation({ never: ["delegate_task"] }), allowed)).toEqual([]);
   });
 
   it("fails a success with no allow decision", () => {
@@ -120,6 +129,19 @@ describe("tool-call checks", () => {
       "write_copy input has an empty or missing assets[].headline",
       'write_copy input assets[].cta is not "Go"',
     ]);
+  });
+
+  it("fails an equals check that fans out over an empty list", () => {
+    const failures = checkToolCalls(
+      [step("writer", "write_copy", { input: { assets: [] } })],
+      expectation({
+        inputs: [
+          { tool: "write_copy", required: [], nonEmpty: [], equals: { "assets[].cta": "Go" } },
+        ],
+      }),
+      allowed,
+    );
+    expect(failures).toEqual(['write_copy input assets[].cta is not "Go"']);
   });
 
   it("limits failed calls", () => {
@@ -167,23 +189,53 @@ describe("traces and cases", () => {
     ]);
   });
 
-  it("builds a case that pins what a run did, or what it should have done", () => {
-    const trace = toolSteps(events);
-    const pinned = caseFromTrace({ id: "x", title: "X", source: "file:x", mode: "squad", trace });
-    expect(pinned.expect.sequence).toEqual([{ agent: "lead", tool: "delegate_task" }]);
-    expect(pinned.expect.refused).toEqual([{ agent: "writer", tool: "write_copy" }]);
-    const regression = caseFromTrace({
-      id: "y",
-      title: "Y",
-      source: "library:1",
+  const replay = { briefId: "b", seededFlaw: false, constrain: [], decisions: [] };
+  const build = (extra: { forbid?: string[]; require?: Array<{ tool: string }> }) =>
+    caseFromTrace({
+      id: "x",
+      title: "X",
+      source: "file:x",
       mode: "squad",
-      trace,
-      forbid: ["send_email"],
-      require: [{ tool: "write_copy" }],
+      replay,
+      trace: toolSteps(events),
+      ...extra,
     });
-    expect(regression.expect.never).toEqual(["send_email"]);
-    expect(checkToolCalls(trace, regression.expect, { ...allowed })).toContain(
-      "write_copy was not called after the previous expected call",
-    );
+
+  it("pins what a run did", () => {
+    expect(build({}).expect.sequence).toEqual([{ agent: "lead", tool: "delegate_task" }]);
+    expect(build({}).expect.refused).toEqual([{ agent: "writer", tool: "write_copy" }]);
+  });
+
+  it("can go green once a wrongly refused call is fixed, or a wrongly allowed one", () => {
+    const required = build({ require: [{ tool: "write_copy" }] });
+    expect(required.expect.refused).toEqual([]);
+    const fixed = toolSteps(events).map((item) => ({ ...item, ok: true, decision: "allow" }));
+    expect(checkToolCalls(toolSteps(events), required.expect, allowed)).not.toEqual([]);
+    expect(checkToolCalls(fixed, required.expect, allowed)).toEqual([]);
+
+    const forbidden = build({ forbid: ["delegate_task"] });
+    expect(forbidden.expect.sequence).toEqual([]);
+    const refusedNow = toolSteps(events).map((item) => ({ ...item, ok: false, decision: "deny" }));
+    expect(checkToolCalls(toolSteps(events), forbidden.expect, allowed)).not.toEqual([]);
+    expect(checkToolCalls(refusedNow, forbidden.expect, allowed)).toEqual([]);
+  });
+
+  it("refuses to require a call a replay could never make", () => {
+    expect(() => build({ require: [{ tool: "get_brand" }] })).toThrow("never attempted");
+  });
+
+  it("reads how to replay a run from its event log", () => {
+    expect(
+      replayFrom([
+        { type: "start", brief: { id: "b" }, practice: { seededFlaw: true } },
+        { type: "decided", gate: "client", decision: "changes", note: "n", persona: "admin" },
+      ]),
+    ).toEqual({
+      briefId: "b",
+      seededFlaw: true,
+      constrain: [],
+      decisions: [{ gate: "client", decision: "changes", note: "n", persona: "admin" }],
+    });
+    expect(() => replayFrom(events)).toThrow("cannot be replayed");
   });
 });

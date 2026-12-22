@@ -194,8 +194,8 @@ The deploy builds the image with Cloud Build, runs it on Cloud Run behind a glob
 | `pnpm test:unit` / `pnpm test:gcp` / `pnpm test:worker` | Unit tests in jsdom; the Google Cloud adapters, chat host and server (starts the Firestore emulator); tests inside the Workers runtime. |
 | `pnpm test:e2e` | Chrome and Edge-equivalent UI and reconnect proof with screenshots. |
 | `pnpm learn:check` / `pnpm learn:export` | Check that the Learn course covers the code, and regenerate `docs/learn-google-cloud.md` and `docs/learn.md`. |
-| `pnpm eval` / `pnpm eval:team` | Run the routing and tool-call evaluations (no model, on every verify), or compare squad providers on the reference briefs. |
-| `pnpm eval:promote` | Turn a run from the run library (`--run <id>`) or a saved event log (`--file`) into a tool-call regression case under `packages/evals/cases/tool-calls`. |
+| `pnpm eval` / `pnpm eval:team` | Run the routing evaluation and replay the recorded tool-call cases through the current code (no model, part of verify), or compare squad providers on the reference briefs. |
+| `pnpm eval:promote` | Turn a run from the run library (`--run <id>`) or a saved event log (`--file`) into a replayable tool-call case under `packages/evals/cases/tool-calls`; it tests the gateway and services, not the model's choice. |
 | `pnpm build:gcp` / `pnpm deploy:gcp` | Bundle the Google Cloud server; build and deploy it to Cloud Run. |
 | `pnpm deploy:dry-run` / `pnpm run deploy` | Package the Cloudflare Worker, or build it, apply pending D1 migrations and deploy it. |
 | `pnpm run db:migrate` | Apply pending D1 migrations to the Worker's database (every deploy does this first). |

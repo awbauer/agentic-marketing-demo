@@ -3,21 +3,21 @@ import { TEAM_AGENTS } from "@northstar/architecture";
 import {
   checkToolCalls,
   compactTrace,
-  type ToolCallCase,
   ToolCallCaseSchema,
   toolSteps,
 } from "@northstar/evals/tool-calls";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ArchitectureStore } from "./architecture/store";
+import { replayCalls } from "./team/scripted";
 import { createArchitectureTables } from "./worker.test-helpers";
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed responses are untyped JSON in these tests
 type Json = Record<string, any>;
 
-// The recorded cases `pnpm eval` checks, run again here against fresh runs on the scripted model:
-// the same expectations must hold on what the code does now, and the call sequence must still be
-// the recorded one. When a change legitimately alters it, regenerate the case file from a fresh
-// run with `pnpm eval:promote` (see docs/decisions/ADR-024-tool-call-evals.md).
+// Every case in packages/evals/cases/tool-calls, replayed: its recorded calls are issued again, in
+// order, against the current gateway and services, and its expectation must hold on that fresh
+// trace. `pnpm eval` runs this file. Cases recorded from the scripted scenarios must also make the
+// recorded sequence; promoted runs need not, since a fix may change what their calls do (ADR-024).
 const files = import.meta.glob("../../../packages/evals/cases/tool-calls/*.json", {
   eager: true,
   import: "default",
@@ -37,76 +37,57 @@ const events = async (response: Response) =>
     .filter(Boolean)
     .map((line) => JSON.parse(line) as Json);
 
-/** Runs a brief, and for a lifecycle approves every gate with the first option, as a person would. */
-async function run(body: Json) {
-  let all = await events(await post("/api/arch/team/runs", body));
-  const id = all[0]?.id as string;
-  for (let turn = 0; turn < 40 && body.mode === "lifecycle"; turn++) {
-    const waiting = [...all].reverse().find((event) => event.type === "await-person");
-    const at = waiting ? all.lastIndexOf(waiting) : -1;
-    if (!waiting || all.slice(at + 1).some((e) => e.type === "decided" || e.type === "error"))
-      break;
-    all = [
-      ...all,
-      ...(await events(
-        await post(
-          `/api/arch/team/runs/${id}/decide`,
-          {
-            gate: waiting.gate,
-            decision: "approve",
-            note: "",
-            ...(waiting.options?.length ? { choice: waiting.options[0].id } : {}),
-          },
-          waiting.persona,
-        ),
-      )),
-    ];
-  }
-  return toolSteps(all);
-}
-
-const SCENARIOS: Record<string, () => Promise<Json>> = {
-  "squad-coastline": async () => ({ briefId: "coastline-winter-warmup" }),
-  "squad-harborstone": async () => ({ briefId: "harborstone-cash-at-work" }),
-  "lifecycle-lumera": async () => ({ briefId: "lumera-hf-awareness", mode: "lifecycle" }),
-  "constrained-planner": async () => {
-    // Constrained to reads, the media planner is not offered its save.
+/** Replays a case: starts its run and gives the recorded decisions. */
+async function run({ mode, replay, trace }: (typeof cases)[number]) {
+  replayCalls(trace);
+  for (const agent of replay.constrain)
     await new ArchitectureStore(env.APP_DB, "local-evaluator").setLifecycle(
-      "channel-planner",
+      agent,
       "constrain",
       "Reads only.",
       new Date().toISOString(),
     );
-    return { briefId: "coastline-winter-warmup" };
-  },
-};
+  let all = await events(
+    await post("/api/arch/team/runs", {
+      briefId: replay.briefId,
+      mode,
+      seededFlaw: replay.seededFlaw,
+    }),
+  );
+  const id = all[0]?.id as string;
+  for (const { persona, ...decision } of replay.decisions)
+    all = [
+      ...all,
+      ...(await events(await post(`/api/arch/team/runs/${id}/decide`, decision, persona))),
+    ];
+  return toolSteps(all);
+}
 
 beforeAll(async () => {
   await createArchitectureTables(env.APP_DB);
 });
 
-describe("tool-call cases against fresh scripted runs", () => {
-  it("has a scenario for every scripted case", () => {
-    const scripted = (cases as ToolCallCase[]).filter((item) =>
-      item.source.startsWith("scripted:"),
-    );
-    expect(scripted.map((item) => item.id).sort()).toEqual(Object.keys(SCENARIOS).sort());
+describe("tool-call cases, replayed", () => {
+  afterEach(async () => {
+    replayCalls(null);
+    const store = new ArchitectureStore(env.APP_DB, "local-evaluator");
+    for (const agent of new Set(cases.flatMap((item) => item.replay.constrain)))
+      await store.setLifecycle(agent, "monitor", "Restored.", new Date().toISOString());
   });
 
-  for (const testCase of cases.filter((item) => item.source.startsWith("scripted:"))) {
-    it(`${testCase.id}: ${testCase.title}`, async () => {
-      const scenario = SCENARIOS[testCase.id];
-      if (!scenario) throw new Error(`No scenario for ${testCase.id}.`);
-      const trace = await run(await scenario());
+  it("has cases", () => {
+    expect(cases.length).toBeGreaterThan(0);
+  });
+
+  for (const testCase of cases) {
+    it(testCase.id, async () => {
+      const trace = await run(testCase);
       expect(checkToolCalls(trace, testCase.expect, allowed)).toEqual([]);
-      expect(compactTrace(trace)).toEqual(compactTrace(testCase.trace));
-      // Restore anything the scenario changed.
-      await new ArchitectureStore(env.APP_DB, "local-evaluator").setLifecycle(
-        "channel-planner",
-        "monitor",
-        "Restored.",
-        new Date().toISOString(),
-      );
+      if (testCase.source.startsWith("scripted:"))
+        expect(
+          compactTrace(trace),
+          `If this change is intended, save this to a file and run pnpm eval:promote --refresh ${testCase.id} --file <it>:\n${JSON.stringify({ trace })}`,
+        ).toEqual(compactTrace(testCase.trace));
     });
   }
 });

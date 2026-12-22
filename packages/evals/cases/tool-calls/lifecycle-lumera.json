@@ -2,7 +2,77 @@
   "id": "lifecycle-lumera",
   "title": "Pharma lifecycle, Lumera heart failure awareness",
   "source": "scripted:lifecycle-lumera",
-  "mode": "squad",
+  "mode": "lifecycle",
+  "replay": {
+    "briefId": "lumera-hf-awareness",
+    "seededFlaw": false,
+    "constrain": [],
+    "decisions": [
+      {
+        "gate": "focus",
+        "decision": "approve",
+        "note": "",
+        "choice": "1",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "concept",
+        "decision": "approve",
+        "note": "",
+        "choice": "1",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "concept-review",
+        "decision": "approve",
+        "note": "",
+        "persona": "reviewer"
+      },
+      {
+        "gate": "medical",
+        "decision": "approve",
+        "note": "",
+        "persona": "reviewer"
+      },
+      {
+        "gate": "legal",
+        "decision": "approve",
+        "note": "",
+        "persona": "senior"
+      },
+      {
+        "gate": "regulatory",
+        "decision": "approve",
+        "note": "",
+        "persona": "compliance"
+      },
+      {
+        "gate": "audience",
+        "decision": "approve",
+        "note": "",
+        "persona": "marketer"
+      },
+      {
+        "gate": "go-live",
+        "decision": "approve",
+        "note": "",
+        "persona": "brand-lead"
+      },
+      {
+        "gate": "fda-2253",
+        "decision": "approve",
+        "note": "",
+        "persona": "compliance"
+      },
+      {
+        "gate": "next-action",
+        "decision": "approve",
+        "note": "",
+        "choice": "continue",
+        "persona": "brand-lead"
+      }
+    ]
+  },
   "expect": {
     "sequence": [
       {
