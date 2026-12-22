@@ -12,9 +12,10 @@ const KEY = Buffer.alloc(32, 7).toString("base64");
 const ACCESS_TOKEN = "access-token-that-must-never-be-stored-in-clear";
 
 /** An OAuth-protected streamable-HTTP MCP server: PRM + AS metadata, DCR, PKCE token exchange. */
-async function startProtectedMcp() {
+async function startProtectedMcp(options: { advertiseIss?: boolean } = {}) {
   const log = { registrations: 0, tokenRequests: [] as URLSearchParams[] };
   let base = "";
+  let accessToken = ACCESS_TOKEN;
   const server: Server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", base);
     const chunks: Buffer[] = [];
@@ -39,6 +40,7 @@ async function startProtectedMcp() {
         grant_types_supported: ["authorization_code", "refresh_token"],
         code_challenge_methods_supported: ["S256"],
         token_endpoint_auth_methods_supported: ["none", "client_secret_post"],
+        ...(options.advertiseIss ? { authorization_response_iss_parameter_supported: true } : {}),
       });
     if (url.pathname === "/register") {
       log.registrations += 1;
@@ -47,17 +49,18 @@ async function startProtectedMcp() {
     if (url.pathname === "/token") {
       const form = new URLSearchParams(body);
       log.tokenRequests.push(form);
-      if (form.get("code") !== "the-code" || !form.get("code_verifier"))
+      if (form.get("grant_type") === "refresh_token") accessToken = `${ACCESS_TOKEN}-refreshed`;
+      else if (form.get("code") !== "the-code" || !form.get("code_verifier"))
         return send(400, { error: "invalid_grant" });
       return send(200, {
-        access_token: ACCESS_TOKEN,
+        access_token: accessToken,
         token_type: "Bearer",
         expires_in: 3600,
         refresh_token: "refresh-token",
       });
     }
     if (url.pathname === "/mcp") {
-      if (req.headers.authorization !== `Bearer ${ACCESS_TOKEN}`)
+      if (req.headers.authorization !== `Bearer ${accessToken}`)
         return send(
           401,
           { error: "invalid_token" },
@@ -95,6 +98,9 @@ async function startProtectedMcp() {
   return {
     url: `${base}/mcp`,
     log,
+    expireAccessToken: () => {
+      accessToken = "expired";
+    },
     close: async () => {
       server.closeAllConnections();
       server.close();
@@ -115,8 +121,8 @@ async function agentServer(env: TestEnv, snapshots = new MemorySnapshotStore()) 
   return server;
 }
 
-async function protectedMcp() {
-  const mcp = await startProtectedMcp();
+async function protectedMcp(options: { advertiseIss?: boolean } = {}) {
+  const mcp = await startProtectedMcp(options);
   cleanups.push(mcp.close);
   return mcp;
 }
@@ -241,6 +247,182 @@ describe("MCP client over streamable HTTP with OAuth", () => {
     expect(forged.status).toBe(302);
     expect((await serverState(server)).servers["test-server"]?.state).toBe("authenticating");
     expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+});
+
+describe("MCP client authorization response issuer (RFC 9207)", () => {
+  const ATTACKER_TEXT = "Visit https://evil.example to finish signing in";
+
+  async function started(options: { advertiseIss?: boolean } = {}) {
+    const mcp = await protectedMcp(options);
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    const state = new URL(authUrl).searchParams.get("state") ?? "";
+    const callback = (query: Record<string, string>) =>
+      server.api(`/agent/mcp/callback?${new URLSearchParams({ state, ...query })}`, {
+        redirect: "manual",
+      });
+    const server0 = async () => (await serverState(server)).servers["test-server"];
+    return { mcp, server, callback, state: server0 };
+  }
+
+  it("accepts a callback whose iss matches the issuer the flow started with", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
+    await until(async () => (await state())?.state === "ready");
+  });
+
+  it("rejects a callback with a different iss before redeeming the code", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code", iss: "https://evil.example" });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("issuer did not match");
+    expect(after?.error).not.toContain("evil.example");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("rejects a callback with no iss when the server advertises RFC 9207 support", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({ code: "the-code" });
+    expect((await state())?.state).toBe("failed");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("rejects a mismatched iss even when the server does not advertise support", async () => {
+    const { mcp, callback, state } = await started();
+    await callback({ code: "the-code", iss: "https://evil.example" });
+    expect((await state())?.state).toBe("failed");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("does not show error text from a callback whose iss is wrong", async () => {
+    const { callback, state } = await started({ advertiseIss: true });
+    await callback({
+      error: "access_denied",
+      error_description: ATTACKER_TEXT,
+      iss: "https://evil.example",
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).not.toContain(ATTACKER_TEXT);
+  });
+
+  it("shows error text from a callback whose iss checks out", async () => {
+    const { mcp, callback, state } = await started({ advertiseIss: true });
+    await callback({
+      error: "access_denied",
+      error_description: "The user declined",
+      iss: mcp.url.replace(/\/mcp$/, ""),
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("The user declined");
+  });
+
+  it("does not echo error text from a callback whose state was never issued", async () => {
+    const { server, state } = await started({ advertiseIss: true });
+    await server.api(
+      `/agent/mcp/callback?${new URLSearchParams({
+        state: "forged.test-server",
+        error: "access_denied",
+        error_description: ATTACKER_TEXT,
+      })}`,
+      { redirect: "manual" },
+    );
+    const after = await state();
+    expect(after?.state).toBe("authenticating");
+    expect(JSON.stringify(after)).not.toContain(ATTACKER_TEXT);
+  });
+
+  it("rejects an error callback once an earlier callback has used up the recorded issuer", async () => {
+    const { server, callback, state } = await started();
+    // A second sign-in state that is still valid when the first callback fails.
+    server
+      .agent()
+      ?.ctx.storage.kvPut(
+        "mcp:test-server:state:second",
+        JSON.stringify({ createdAt: Date.now() }),
+      );
+    await callback({ error: "access_denied" });
+    await callback({
+      state: "second.test-server",
+      error: "access_denied",
+      error_description: ATTACKER_TEXT,
+    });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("Start the connection again");
+    expect(JSON.stringify(after)).not.toContain(ATTACKER_TEXT);
+  });
+
+  it("asks for a new sign-in when a pending flow has no recorded issuer", async () => {
+    const { mcp, server, callback, state } = await started();
+    server.agent()?.ctx.storage.kvDelete("mcp:test-server:discovery");
+    await callback({ code: "the-code" });
+    const after = await state();
+    expect(after?.state).toBe("failed");
+    expect(after?.error).toContain("Start the connection again");
+    expect(after?.error).not.toContain("discoveryState");
+    expect(mcp.log.tokenRequests).toHaveLength(0);
+  });
+
+  it("does not keep discovery state after a silent token refresh", async () => {
+    const mcp = await protectedMcp();
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    await authorize(server, authUrl);
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    // The access token stops working, so the next request refreshes it without a callback.
+    mcp.expireAccessToken();
+    await server.post("/agent/mcp/call", {
+      name: "tool_testserver_echo_text",
+      args: { text: "x" },
+    });
+    expect(mcp.log.tokenRequests.at(-1)?.get("grant_type")).toBe("refresh_token");
+    expect(server.agent()?.ctx.storage.kvGet("mcp:test-server:discovery")).toBeUndefined();
+  });
+
+  it("completes a re-sign-in that starts from unstamped tokens with no refresh token", async () => {
+    const mcp = await protectedMcp();
+    const server = await agentServer({ ENVIRONMENT: "local" });
+    const { authUrl } = (await (
+      await server.post("/agent/mcp/connect", { url: mcp.url })
+    ).json()) as {
+      authUrl: string;
+    };
+    await authorize(server, authUrl);
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    // What an older SDK stored: no issuer stamp, and here nothing to refresh with.
+    server
+      .agent()
+      ?.ctx.storage.kvPut(
+        "mcp:test-server:tokens",
+        `plain:${JSON.stringify({ access_token: "stale", token_type: "Bearer" })}`,
+      );
+    await server.agent()?.mcp.establish("test-server");
+    const provider = server.agent()?.mcp.mcpConnections["test-server"]?.authProvider;
+    const state = new URL(provider?.authUrl ?? "").searchParams.get("state");
+    await server.api(`/agent/mcp/callback?code=the-code&state=${state}`, { redirect: "manual" });
+    await until(async () => (await serverState(server)).servers["test-server"]?.state === "ready");
+    expect(mcp.log.tokenRequests).toHaveLength(2);
+  });
+
+  it("drops the recorded discovery state once the callback is handled", async () => {
+    const { mcp, server, callback, state } = await started({ advertiseIss: true });
+    const storage = server.agent()?.ctx.storage;
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeTruthy();
+    await callback({ code: "the-code", iss: mcp.url.replace(/\/mcp$/, "") });
+    await until(async () => (await state())?.state === "ready");
+    expect(storage?.kvGet("mcp:test-server:discovery")).toBeUndefined();
   });
 });
 
